@@ -1,9 +1,9 @@
 import * as vscode from 'vscode';
 import { calculateAliasHash, hasAliasChanged, saveAliasHash } from './aliasHashUtils';
-import { RunCommandChecker, ToolChecker, setNotCheckInputPathInCommandLine, setOutputColumnIndexInCommandLine } from './ToolChecker';
+import { IsReposArgSupported, RunCommandChecker, ToolChecker, setNotCheckInputPathInCommandLine, setOutputColumnIndexInCommandLine } from './ToolChecker';
 import { ProjectToGitFindFileExtraOptionsMap, getFindTopDistributionCommand, getSortCommandText } from "./commands";
 import { getCommandAliasText, getCommonAliasMap, HasPwshExeOnWindows, replaceArgForLinuxCmdAlias, replaceArgForWindowsCmdAlias, replaceForLoopVariableForWindowsScript, replacePowerShellVarsForLinuxAlias } from './commonAlias';
-import { getConfigValueByPriorityList, getConfigValueByProjectAndExtension, getConfigValueOfActiveProject, getConfigValueOfProject, shouldGenerateDefinitionAlias } from "./configUtils";
+import { GitListFileRecursiveArg, getConfigValueByPriorityList, getConfigValueByProjectAndExtension, getConfigValueOfActiveProject, getConfigValueOfProject, shouldGenerateDefinitionAlias } from "./configUtils";
 import { DefaultRepoFolderName, GitRepoEnvName, GitTmpListFilePrefix, HomeFolder, IsDebugMode, IsWSL, IsWindows, RunCmdTerminalName, TempStorageFolder, TrimProjectNameRegex, WslCheckingCommand, getAliasFileName, getBashFileHeader, getEnvNameRefRegex, getProjectFolderKey, getRepoFolder, getSkipJunkPathArgs, getTipInfoTemplate, isNullOrEmpty } from "./constants";
 import { AdditionalFileExtensionMapNames, DefaultRepoFolder, MappedExtToCodeFilePatternMap, MyConfig } from "./dynamicConfig";
 import { FindCommandType, TerminalType } from "./enums";
@@ -209,7 +209,7 @@ function getShellExeAndTerminalType(terminal: vscode.Terminal | undefined, isNew
   }
 }
 
-function duplicateSearchFileCmdAlias(_repoFolder: string, terminalType: TerminalType, cmdAliasMap: Map<string, string>, isForProjectCmdAlias: boolean, writeToEachFile: boolean) {
+export function duplicateSearchFileCmdAlias(_repoFolder: string, terminalType: TerminalType, cmdAliasMap: Map<string, string>, isForProjectCmdAlias: boolean, writeToEachFile: boolean, overrideReposSupported?: boolean) {
   // Duplicate find-xxx to gfind-xxx (use "git ls-file" + find-xxx), except find-nd / find-ndp
   const isWindowsTerminal = isWindowsTerminalOnWindows(terminalType);
   const powerShellCmdHead = getPowerShellName(terminalType, HasPwshExeOnWindows) + ' -Command';
@@ -222,7 +222,12 @@ function duplicateSearchFileCmdAlias(_repoFolder: string, terminalType: Terminal
   const allArgs = isWindowsTerminal ? "$*" : '"${@}"';
   const findRepoEnvNameRegex = getEnvNameRefRegex(GitRepoEnvName, isWindowsTerminal);
 
-  // For unified approach: use update-repo-paths script for both alias and script files
+  const useReposBranch = overrideReposSupported !== undefined ? overrideReposSupported : IsReposArgSupported;
+  const repoFolderNameForSubModule = isForProjectCmdAlias ? getRepoFolderName(_repoFolder) : '';
+  const wantSubModuleArg = GitListFileRecursiveArg(repoFolderNameForSubModule).trim() === '--recurse-submodules';
+  const gitLsArgsClause = useReposBranch && wantSubModuleArg ? ' --git-ls-args "--recurse-submodules"' : '';
+
+  // For legacy branch: use update-repo-paths script for both alias and script files
   const tmpRepoPathsEnvRef = getTmpRepoPathsEnvRef(isWindowsTerminal);
   const gitRootEnvRef = getGitRootEnvRef(isWindowsTerminal);
 
@@ -231,7 +236,50 @@ function duplicateSearchFileCmdAlias(_repoFolder: string, terminalType: Terminal
     if (key.match(/^(find|sort)-/) && !key.startsWith('find-nd') && /msr(\.exe)? -rp/.test(findBody)) {
       const isPowerShellScript = findBody.includes(powerShellCmdHead); // like find-spring-ref to gfind-spring-ref
 
-      // Unified approach: use MSR_REPO_PATHS_FILE env var set by update-repo-paths script
+      const gitFindName = 'g' + key;
+
+      if (useReposBranch && !isPowerShellScript) {
+        // New-version branch: msr --repos . (msr runs 'git ls-files -z' per repo internally).
+        // No update-repo-paths script, no MSR_REPO_PATHS_FILE / MSR_REPO_ROOT, no pushd/popd.
+        // Submodule support flows through --git-ls-args "--recurse-submodules".
+        let gitFindBody = findBody.replace(/(msr(\.exe)?) -rp\s+(".+?"|\S+)/, '$1 --repos .' + gitLsArgsClause)
+          .replace(/\s+(--nd|--np)\s+".+?"\s*/, ' ')
+          .replace(/\s+(?:%Skip_Junk_Name%|!Skip_Junk_Name!|\$Skip_Junk_Name)\s+"(?:%Skip_Junk_Paths%|!Skip_Junk_Paths!|\$Skip_Junk_Paths)"\s*/, ' ')
+          .replace(/\s+-W\b/, ' ');
+        if (isForProjectCmdAlias && TerminalType.CygwinBash === terminalType && isPowerShellCommand(gitFindBody, terminalType)) {
+          gitFindBody = gitFindBody.replace(/\bmsr (-+\w+)/g, 'msr.exe $1'); // workaround for cygwin PowerShell
+        }
+        if (isWindowsTerminal) {
+          gitFindBody = gitFindBody.replace(new RegExp('^' + key), gitFindName);
+        } else {
+          gitFindBody = gitFindBody.replace(new RegExp('^alias\\s+' + key), 'alias ' + gitFindName)
+            .replace(new RegExp("\\b_" + key.replace(/-/g, '_') + "\\b", 'g'), '_' + gitFindName.replace(/-/g, '_'));
+        }
+        if (writeToEachFile) {
+          gitFindBody = gitFindBody.replace(findRepoEnvNameRegex, 'tmp');
+        }
+        cmdAliasMap.set(gitFindName, gitFindBody);
+
+        if (!key.match(/^(find-top-|sort-\S*by-)/)) {
+          const extMatchNew = key.match(/^find-(\w+?)(?:-(?:ref|def))?$/);
+          const extensionNew = extMatchNew ? extMatchNew[1] : '';
+          const isGeneralFindAliasNew = key === 'find-file';
+          if (!isNullOrEmpty(extensionNew) && (isGeneralFindAliasNew || MyConfig.CookRecursiveGitFindExtensionRegex.test(extensionNew))) {
+            const recursiveGitFindName = 'rg' + key;
+            let recursiveGitFindBody = isWindowsTerminal
+              ? `for /f "tokens=*" %a in ('dir /A:D /B .') do @if exist "%CD%\\%a\\.git" pushd "%CD%\\%a" && ${gitFindName} ${allArgs} -O & popd`
+              : `for folder in $(ls -d $PWD/*/); do [ -d "$folder/.git" ] && pushd "$folder" >/dev/null && ${saveAliasFolderForTerminal}/${gitFindName} ${allArgs} -O; popd > /dev/null; done`;
+            if (needReplaceArgForLoop) {
+              recursiveGitFindBody = replaceForLoopVariableForWindowsScript(recursiveGitFindBody);
+            }
+            recursiveGitFindBody = getCommandAliasText(recursiveGitFindName, recursiveGitFindBody, true, terminalType, writeToEachFile, false, false);
+            cmdAliasMap.set(recursiveGitFindName, recursiveGitFindBody);
+          }
+        }
+        return;
+      }
+
+      // Legacy branch: use MSR_REPO_PATHS_FILE env var set by update-repo-paths script
       // For doskey/alias: same as script files, call update-repo-paths first
       const tmpListFile = tmpRepoPathsEnvRef;
 
@@ -254,7 +302,6 @@ function duplicateSearchFileCmdAlias(_repoFolder: string, terminalType: Terminal
 
       // IMPORTANT: Must rename alias BEFORE prepending updateRepoPathsCall,
       // because the regex ^key won't match after prepending the call prefix
-      const gitFindName = 'g' + key;
       // Allow overwriting gfind-xxx aliases (auto-generated) to ensure latest logic (e.g. update-repo-paths source/call) is applied.
       // Even if it exists in the map (loaded from file), we regenerate it from the source 'find-xxx' command.
 
@@ -751,8 +798,9 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
       allCmdAliasText += cleanedContent + newLine + newLine;
     }
   });
-  if (args.WriteToEachFile && canWriteScripts) {
-    // Write update-repo-paths script for centralized cache logic
+  if (args.WriteToEachFile && canWriteScripts && !IsReposArgSupported) {
+    // Legacy-only: write update-repo-paths script for cache-based gfind-xxx wiring.
+    // Skipped when msr supports --repos (new branch needs no script).
     const updateRepoPathsScriptPath = path.join(singleScriptsSaveFolder, isWindowsTerminal ? UpdateRepoPathsScriptName + '.cmd' : UpdateRepoPathsScriptName);
     const updateRepoPathsContent = getUpdateRepoPathsScriptContent(isWindowsTerminal);
     if (!saveTextToFile(updateRepoPathsScriptPath, updateRepoPathsContent, 'update-repo-paths script', true)) {
@@ -1580,9 +1628,11 @@ export async function asyncCheckAndDumpAliasToFiles(terminal: vscode.Terminal | 
   const checkStartTime = new Date();
   const terminalType = getTerminalTypeFromTerminal(terminal);
 
-  // Always check and update the update-repo-paths script for current terminal type
-  // This ensures the script exists and is up-to-date even if auto-dump is disabled or hash unchanged
-  checkAndUpdateScriptFile(terminalType, UpdateRepoPathsScriptName, getUpdateRepoPathsScriptContent);
+  // Legacy-only: ensure update-repo-paths script exists for cache-based gfind-xxx.
+  // Skipped when msr supports --repos (new branch needs no script).
+  if (!IsReposArgSupported) {
+    checkAndUpdateScriptFile(terminalType, UpdateRepoPathsScriptName, getUpdateRepoPathsScriptContent);
+  }
 
   if (!shouldAutoDumpForTerminalType(terminalType)) {
     outputInfoQuietByTime(`Auto-dump disabled for terminal type: ${TerminalType[terminalType]}`);

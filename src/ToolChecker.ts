@@ -68,6 +68,7 @@ export let IsUniformSlashSupported = false;
 export let IsOutputColumnSupported = false;
 export let IsFileTimeOffsetSupported = false;
 export let IsNotCheckInputPathSupported = false;
+export let IsReposArgSupported = false;
 let OutputToStderrArg = '';
 let KeepColorArg = '';
 
@@ -169,6 +170,7 @@ export class ToolChecker {
       OutputToStderrArg = isArgSupported('--to-stderr', 'msr') ? '--to-stderr' : '';
       KeepColorArg = isArgSupported('--keep-color', 'msr') ? '--keep-color' : '';
       IsUniformSlashSupported = isArgSupported('--unix-slash', 'msr');
+      IsReposArgSupported = isArgSupported('--repos', 'msr');
     } else {
       NinHelpText = runCommandGetOutput(exePath + ' -h -C');
     }

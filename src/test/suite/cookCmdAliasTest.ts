@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import { replaceForLoopVariableForWindowsScript, escapePercentForWindowsScript } from '../../commonAlias';
 import { hasSpecificDefinitionConfig, shouldGenerateDefinitionAlias } from '../../configUtils';
-import { getCommandAliasMap } from '../../cookCommandAlias';
+import { duplicateSearchFileCmdAlias, getCommandAliasMap } from '../../cookCommandAlias';
 import { TerminalType } from '../../enums';
 
 // Tail args: $* or $@ or ${@} or "${@}"
@@ -375,4 +375,72 @@ export function testRgfindAliasGeneration() {
   });
   
   console.info('testRgfindAliasGeneration passed');
+}
+
+function buildMinimalFindCsMapForCmd(): Map<string, string> {
+  const m = new Map<string, string>();
+  m.set('find-cs', `find-cs=msr -rp . --nd "^([\\.\\$]|node_modules|bin|obj)$" -f "\\.(cs|cshtml)$" -I --xd --s1 1B --s2 3.6MB --out-index $*`);
+  return m;
+}
+
+function buildMinimalFindCsMapForBash(): Map<string, string> {
+  const m = new Map<string, string>();
+  m.set('find-cs', `alias find-cs='msr -rp . --nd "^([\\.\\$]|node_modules|bin|obj)$" -f "\\.(cs|cshtml)$" -I --xd --s1 1B --s2 3.6MB --out-index "\${@}"'`);
+  return m;
+}
+
+export function testGfindUsesReposBranchOnCmd() {
+  const map = buildMinimalFindCsMapForCmd();
+  duplicateSearchFileCmdAlias('', TerminalType.CMD, map, false, false, true);
+  const body = map.get('gfind-cs') || '';
+  assert.ok(body.length > 0, 'gfind-cs should be generated');
+  assert.ok(body.includes('--repos .'), 'new branch should use --repos . , got: ' + body);
+  assert.ok(!body.includes('MSR_REPO_PATHS_FILE'), 'new branch must not reference MSR_REPO_PATHS_FILE, got: ' + body);
+  assert.ok(!body.includes('update-repo-paths'), 'new branch must not call update-repo-paths, got: ' + body);
+  assert.ok(!body.includes(' -w '), 'new branch must not pass -w <file>, got: ' + body);
+  assert.ok(!body.includes('--no-check'), 'new branch must not pass --no-check, got: ' + body);
+  console.info('testGfindUsesReposBranchOnCmd passed');
+}
+
+export function testGfindUsesLegacyBranchOnCmd() {
+  const map = buildMinimalFindCsMapForCmd();
+  duplicateSearchFileCmdAlias('', TerminalType.CMD, map, false, false, false);
+  const body = map.get('gfind-cs') || '';
+  assert.ok(body.length > 0, 'gfind-cs should be generated');
+  assert.ok(body.includes('update-repo-paths'), 'legacy branch must call update-repo-paths, got: ' + body);
+  assert.ok(body.includes('MSR_REPO_PATHS_FILE'), 'legacy branch must reference MSR_REPO_PATHS_FILE, got: ' + body);
+  assert.ok(!body.includes('--repos '), 'legacy branch must not use --repos , got: ' + body);
+  console.info('testGfindUsesLegacyBranchOnCmd passed');
+}
+
+export function testGfindUsesReposBranchOnBash() {
+  const map = buildMinimalFindCsMapForBash();
+  duplicateSearchFileCmdAlias('', TerminalType.LinuxBash, map, false, false, true);
+  const body = map.get('gfind-cs') || '';
+  assert.ok(body.length > 0, 'gfind-cs should be generated');
+  assert.ok(body.includes('--repos .'), 'new branch should use --repos . , got: ' + body);
+  assert.ok(!body.includes('MSR_REPO_PATHS_FILE'), 'new branch must not reference MSR_REPO_PATHS_FILE, got: ' + body);
+  assert.ok(!body.includes('update-repo-paths'), 'new branch must not call update-repo-paths, got: ' + body);
+  assert.ok(!body.includes(' -w '), 'new branch must not pass -w <file>, got: ' + body);
+  console.info('testGfindUsesReposBranchOnBash passed');
+}
+
+export function testGfindUsesLegacyBranchOnBash() {
+  const map = buildMinimalFindCsMapForBash();
+  duplicateSearchFileCmdAlias('', TerminalType.LinuxBash, map, false, false, false);
+  const body = map.get('gfind-cs') || '';
+  assert.ok(body.length > 0, 'gfind-cs should be generated');
+  assert.ok(body.includes('update-repo-paths'), 'legacy branch must call update-repo-paths, got: ' + body);
+  assert.ok(body.includes('MSR_REPO_PATHS_FILE'), 'legacy branch must reference MSR_REPO_PATHS_FILE, got: ' + body);
+  assert.ok(!body.includes('--repos '), 'legacy branch must not use --repos , got: ' + body);
+  console.info('testGfindUsesLegacyBranchOnBash passed');
+}
+
+export function testGfindNewBranchOmitsGitLsArgsWhenNoSubModule() {
+  const map = buildMinimalFindCsMapForCmd();
+  duplicateSearchFileCmdAlias('', TerminalType.CMD, map, false, false, true);
+  const body = map.get('gfind-cs') || '';
+  assert.ok(!body.includes('--git-ls-args'),
+    'new branch without submodule must not include --git-ls-args, got: ' + body);
+  console.info('testGfindNewBranchOmitsGitLsArgsWhenNoSubModule passed');
 }

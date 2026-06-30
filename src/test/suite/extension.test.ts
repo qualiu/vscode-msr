@@ -5,7 +5,7 @@ import * as vscode from 'vscode';
 import { checkConfigKeysInDoc, checkDuplicateDescription, validateRegexPatterns } from './configAndDocTest';
 import { testForLoopCmdAlias, testEscapePercentForWindowsScript, testGitFormatPercentInScripts, testLinuxGeneralCmdAlias, testLinuxGeneralCmdAliasScript, testWindowsGeneralCmdAlias, testWindowsGeneralCmdAliasScript } from './cookCmdAliasTest';
 import { testCmdTerminalWithBackSlash, testCmdTerminalWithForwardSlash, testLinuxTerminal, testNotSkipDotPaths, testOmitExemptions } from './gitIgnoreTest';
-import { testHasSpecificDefinitionConfig, testShouldGenerateDefinitionAlias, testRgfindAliasGeneration } from './cookCmdAliasTest';
+import { testHasSpecificDefinitionConfig, testShouldGenerateDefinitionAlias, testRgfindAliasGeneration, testGfindUsesReposBranchOnCmd, testGfindUsesLegacyBranchOnCmd, testGfindUsesReposBranchOnBash, testGfindUsesLegacyBranchOnBash, testGfindNewBranchOmitsGitLsArgsWhenNoSubModule } from './cookCmdAliasTest';
 import { testEscapeRegex, testEscapeRegexForFindingCommands, testSpecialCaseReplacing } from './utilsTest';
 
 suite('Test-1: Basic utils test', () => {
@@ -69,4 +69,12 @@ suite('Test-5: Alias generation control for find-xxx-def and rgfind-xxx', () => 
     test('Test hasSpecificDefinitionConfig detects extensions with definition patterns.', testHasSpecificDefinitionConfig);
     test('Test shouldGenerateDefinitionAlias controls find-xxx-def generation.', testShouldGenerateDefinitionAlias);
     test('Test rgfind-xxx alias generation based on extension pattern config.', testRgfindAliasGeneration);
+});
+
+suite('Test-6: gfind-xxx branches by --repos support detection', () => {
+    test('CMD: new branch uses msr --repos . and drops update-repo-paths.', testGfindUsesReposBranchOnCmd);
+    test('CMD: legacy branch keeps update-repo-paths and MSR_REPO_PATHS_FILE.', testGfindUsesLegacyBranchOnCmd);
+    test('Bash: new branch uses msr --repos . and drops update-repo-paths.', testGfindUsesReposBranchOnBash);
+    test('Bash: legacy branch keeps update-repo-paths and MSR_REPO_PATHS_FILE.', testGfindUsesLegacyBranchOnBash);
+    test('New branch omits --git-ls-args when submodule search is disabled.', testGfindNewBranchOmitsGitLsArgsWhenNoSubModule);
 });

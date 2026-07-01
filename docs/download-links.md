@@ -10,7 +10,7 @@ msr and nin are cross-platform CLI tools distributed together from the same repo
 All binaries are hosted at:
 
 ```
-https://github.com/qualiu/msr/raw/master/tools/<filename>
+https://github.com/qualiu/msr/raw/main/tools/<filename>
 ```
 
 Alternate mirrors (if GitHub is slow or blocked):
@@ -31,27 +31,27 @@ All binaries share the same compile hash `8a7398328ce9aa84600a7c8cb5b4c68534e955
 
 | Platform            | Terminal / Shell                         | Filename            | Minimum OS Version                                                                                          | Download URL                                                     |
 | ------------------- | ---------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Windows x64 / ARM64 | CMD, PowerShell, Windows Terminal, MinGW | `msr.exe`           | x64: Windows XP/Server 2003+ (NT 5.1+/5.2+); ARM64: Windows 11 ARM64+                                      | https://github.com/qualiu/msr/raw/master/tools/msr.exe           |
-| Windows x86_32      | CMD, PowerShell                          | `msr-Win32.exe`     | Windows XP+ (NT 5.1+)                                                                                       | https://github.com/qualiu/msr/raw/master/tools/msr-Win32.exe     |
-| Windows (Cygwin)    | Cygwin bash                              | `msr.cygwin`        | Cygwin 2.8+ on Windows 10+                                                                  | https://github.com/qualiu/msr/raw/master/tools/msr.cygwin        |
-| Linux x86_64        | bash, sh, zsh (Ubuntu/CentOS/Fedora/WSL) | `msr.gcc48`         | Linux kernel 2.6.32+, glibc 2.12+ (CentOS 6 / RHEL 6+)                                      | https://github.com/qualiu/msr/raw/master/tools/msr.gcc48         |
-| Linux ARM64         | bash, sh, zsh                            | `msr-aarch64.linux` | Linux kernel 5.4+, glibc 2.27+ (Ubuntu 18.04+)                                              | https://github.com/qualiu/msr/raw/master/tools/msr-aarch64.linux |
-| Linux x86_32        | bash, sh                                 | `msr-i386.gcc48`    | CentOS 5.4+ / RHEL 5.4+ (kernel 2.6.18+, glibc 2.5+)                                        | https://github.com/qualiu/msr/raw/master/tools/msr-i386.gcc48    |
-| macOS ARM64         | bash, zsh (Apple Silicon)                | `msr-arm64.darwin`  | macOS 12 Monterey+ (Darwin 21.1.0+)                                                         | https://github.com/qualiu/msr/raw/master/tools/msr-arm64.darwin  |
-| FreeBSD x86_64      | bash, sh                                 | `msr-amd64.freebsd` | FreeBSD 11.0+                                                                               | https://github.com/qualiu/msr/raw/master/tools/msr-amd64.freebsd |
+| Windows x64 / ARM64 | CMD, PowerShell, Windows Terminal, MinGW | `msr.exe`           | x64: Windows XP/Server 2003+ (NT 5.1+/5.2+); ARM64: Windows 11 ARM64+                                      | https://github.com/qualiu/msr/raw/main/tools/msr.exe           |
+| Windows x86_32      | CMD, PowerShell                          | `msr-Win32.exe`     | Windows XP+ (NT 5.1+)                                                                                       | https://github.com/qualiu/msr/raw/main/tools/msr-Win32.exe     |
+| Windows (Cygwin)    | Cygwin bash                              | `msr.cygwin`        | Cygwin 2.8+ on Windows 10+                                                                  | https://github.com/qualiu/msr/raw/main/tools/msr.cygwin        |
+| Linux x86_64        | bash, sh, zsh (Ubuntu/CentOS/Fedora/WSL) | `msr.gcc48`         | Linux kernel 2.6.32+, glibc 2.12+ (CentOS 6 / RHEL 6+)                                      | https://github.com/qualiu/msr/raw/main/tools/msr.gcc48         |
+| Linux ARM64         | bash, sh, zsh                            | `msr-aarch64.linux` | Linux kernel 5.4+, glibc 2.27+ (Ubuntu 18.04+)                                              | https://github.com/qualiu/msr/raw/main/tools/msr-aarch64.linux |
+| Linux x86_32        | bash, sh                                 | `msr-i386.gcc48`    | CentOS 5.4+ / RHEL 5.4+ (kernel 2.6.18+, glibc 2.5+)                                        | https://github.com/qualiu/msr/raw/main/tools/msr-i386.gcc48    |
+| macOS ARM64         | bash, zsh (Apple Silicon)                | `msr-arm64.darwin`  | macOS 12 Monterey+ (Darwin 21.1.0+)                                                         | https://github.com/qualiu/msr/raw/main/tools/msr-arm64.darwin  |
+| FreeBSD x86_64      | bash, sh                                 | `msr-amd64.freebsd` | FreeBSD 11.0+                                                                               | https://github.com/qualiu/msr/raw/main/tools/msr-amd64.freebsd |
 
 ### nin
 
 | Platform            | Terminal / Shell                         | Filename            | Minimum OS Version                                                                                          | Download URL                                                     |
 | ------------------- | ---------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Windows x64 / ARM64 | CMD, PowerShell, Windows Terminal, MinGW | `nin.exe`           | x64: Windows XP/Server 2003+ (NT 5.1+/5.2+); ARM64: Windows 11 ARM64+                                      | https://github.com/qualiu/msr/raw/master/tools/nin.exe           |
-| Windows x86_32      | CMD, PowerShell                          | `nin-Win32.exe`     | Windows XP+ (NT 5.1+)                                                                                       | https://github.com/qualiu/msr/raw/master/tools/nin-Win32.exe     |
-| Windows (Cygwin)    | Cygwin bash                              | `nin.cygwin`        | Cygwin 2.8+ on Windows 10+                                                                  | https://github.com/qualiu/msr/raw/master/tools/nin.cygwin        |
-| Linux x86_64        | bash, sh, zsh (Ubuntu/CentOS/Fedora/WSL) | `nin.gcc48`         | Linux kernel 2.6.32+, glibc 2.12+ (CentOS 6 / RHEL 6+)                                      | https://github.com/qualiu/msr/raw/master/tools/nin.gcc48         |
-| Linux ARM64         | bash, sh, zsh                            | `nin-aarch64.linux` | Linux kernel 5.4+, glibc 2.27+ (Ubuntu 18.04+)                                              | https://github.com/qualiu/msr/raw/master/tools/nin-aarch64.linux |
-| Linux x86_32        | bash, sh                                 | `nin-i386.gcc48`    | CentOS 5.4+ / RHEL 5.4+ (kernel 2.6.18+, glibc 2.5+)                                        | https://github.com/qualiu/msr/raw/master/tools/nin-i386.gcc48    |
-| macOS ARM64         | bash, zsh (Apple Silicon)                | `nin-arm64.darwin`  | macOS 12 Monterey+ (Darwin 21.1.0+)                                                         | https://github.com/qualiu/msr/raw/master/tools/nin-arm64.darwin  |
-| FreeBSD x86_64      | bash, sh                                 | `nin-amd64.freebsd` | FreeBSD 11.0+                                                                               | https://github.com/qualiu/msr/raw/master/tools/nin-amd64.freebsd |
+| Windows x64 / ARM64 | CMD, PowerShell, Windows Terminal, MinGW | `nin.exe`           | x64: Windows XP/Server 2003+ (NT 5.1+/5.2+); ARM64: Windows 11 ARM64+                                      | https://github.com/qualiu/msr/raw/main/tools/nin.exe           |
+| Windows x86_32      | CMD, PowerShell                          | `nin-Win32.exe`     | Windows XP+ (NT 5.1+)                                                                                       | https://github.com/qualiu/msr/raw/main/tools/nin-Win32.exe     |
+| Windows (Cygwin)    | Cygwin bash                              | `nin.cygwin`        | Cygwin 2.8+ on Windows 10+                                                                  | https://github.com/qualiu/msr/raw/main/tools/nin.cygwin        |
+| Linux x86_64        | bash, sh, zsh (Ubuntu/CentOS/Fedora/WSL) | `nin.gcc48`         | Linux kernel 2.6.32+, glibc 2.12+ (CentOS 6 / RHEL 6+)                                      | https://github.com/qualiu/msr/raw/main/tools/nin.gcc48         |
+| Linux ARM64         | bash, sh, zsh                            | `nin-aarch64.linux` | Linux kernel 5.4+, glibc 2.27+ (Ubuntu 18.04+)                                              | https://github.com/qualiu/msr/raw/main/tools/nin-aarch64.linux |
+| Linux x86_32        | bash, sh                                 | `nin-i386.gcc48`    | CentOS 5.4+ / RHEL 5.4+ (kernel 2.6.18+, glibc 2.5+)                                        | https://github.com/qualiu/msr/raw/main/tools/nin-i386.gcc48    |
+| macOS ARM64         | bash, zsh (Apple Silicon)                | `nin-arm64.darwin`  | macOS 12 Monterey+ (Darwin 21.1.0+)                                                         | https://github.com/qualiu/msr/raw/main/tools/nin-arm64.darwin  |
+| FreeBSD x86_64      | bash, sh                                 | `nin-amd64.freebsd` | FreeBSD 11.0+                                                                               | https://github.com/qualiu/msr/raw/main/tools/nin-amd64.freebsd |
 
 > **Notes on minimum OS versions:**
 > - **Windows**: For Windows XP support, use architecture-matched binaries: `msr-Win32.exe` / `nin-Win32.exe` on x86 Windows XP, and `msr.exe` / `nin.exe` on x64 Windows XP/Server 2003. ARM64 support applies to Windows 11 ARM64.
@@ -69,8 +69,8 @@ All binaries share the same compile hash `8a7398328ce9aa84600a7c8cb5b4c68534e955
 ### Windows — CMD (curl)
 
 ```bat
-curl https://github.com/qualiu/msr/raw/master/tools/msr.exe -o msr.exe --silent
-curl https://github.com/qualiu/msr/raw/master/tools/nin.exe -o nin.exe --silent
+curl https://github.com/qualiu/msr/raw/main/tools/msr.exe -o msr.exe --silent
+curl https://github.com/qualiu/msr/raw/main/tools/nin.exe -o nin.exe --silent
 icacls msr.exe /grant %USERNAME%:RX
 icacls nin.exe /grant %USERNAME%:RX
 ```
@@ -80,46 +80,46 @@ icacls nin.exe /grant %USERNAME%:RX
 ```powershell
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-Invoke-WebRequest -Uri 'https://github.com/qualiu/msr/raw/master/tools/msr.exe' -OutFile msr.exe
-Invoke-WebRequest -Uri 'https://github.com/qualiu/msr/raw/master/tools/nin.exe' -OutFile nin.exe
+Invoke-WebRequest -Uri 'https://github.com/qualiu/msr/raw/main/tools/msr.exe' -OutFile msr.exe
+Invoke-WebRequest -Uri 'https://github.com/qualiu/msr/raw/main/tools/nin.exe' -OutFile nin.exe
 ```
 
 ### Linux x86_64 (bash/zsh)
 
 ```bash
-curl --silent "https://raw.githubusercontent.com/qualiu/msr/master/tools/msr.gcc48" -o ~/msr && chmod +x ~/msr
-curl --silent "https://raw.githubusercontent.com/qualiu/msr/master/tools/nin.gcc48" -o ~/nin && chmod +x ~/nin
+curl --silent "https://raw.githubusercontent.com/qualiu/msr/main/tools/msr.gcc48" -o ~/msr && chmod +x ~/msr
+curl --silent "https://raw.githubusercontent.com/qualiu/msr/main/tools/nin.gcc48" -o ~/nin && chmod +x ~/nin
 export PATH=$PATH:~
 ```
 
 ### Linux ARM64
 
 ```bash
-curl --silent "https://raw.githubusercontent.com/qualiu/msr/master/tools/msr-aarch64.linux" -o ~/msr && chmod +x ~/msr
-curl --silent "https://raw.githubusercontent.com/qualiu/msr/master/tools/nin-aarch64.linux" -o ~/nin && chmod +x ~/nin
+curl --silent "https://raw.githubusercontent.com/qualiu/msr/main/tools/msr-aarch64.linux" -o ~/msr && chmod +x ~/msr
+curl --silent "https://raw.githubusercontent.com/qualiu/msr/main/tools/nin-aarch64.linux" -o ~/nin && chmod +x ~/nin
 export PATH=$PATH:~
 ```
 
 ### macOS ARM64 (Apple Silicon)
 
 ```bash
-curl --silent "https://raw.githubusercontent.com/qualiu/msr/master/tools/msr-arm64.darwin" -o ~/msr && chmod +x ~/msr
-curl --silent "https://raw.githubusercontent.com/qualiu/msr/master/tools/nin-arm64.darwin" -o ~/nin && chmod +x ~/nin
+curl --silent "https://raw.githubusercontent.com/qualiu/msr/main/tools/msr-arm64.darwin" -o ~/msr && chmod +x ~/msr
+curl --silent "https://raw.githubusercontent.com/qualiu/msr/main/tools/nin-arm64.darwin" -o ~/nin && chmod +x ~/nin
 export PATH=$PATH:~
 ```
 
 ### Cygwin
 
 ```bash
-curl --silent "https://raw.githubusercontent.com/qualiu/msr/master/tools/msr.cygwin" -o ~/msr && chmod +x ~/msr
-curl --silent "https://raw.githubusercontent.com/qualiu/msr/master/tools/nin.cygwin" -o ~/nin && chmod +x ~/nin
+curl --silent "https://raw.githubusercontent.com/qualiu/msr/main/tools/msr.cygwin" -o ~/msr && chmod +x ~/msr
+curl --silent "https://raw.githubusercontent.com/qualiu/msr/main/tools/nin.cygwin" -o ~/nin && chmod +x ~/nin
 ```
 
 ### FreeBSD x86_64
 
 ```bash
-curl --silent "https://raw.githubusercontent.com/qualiu/msr/master/tools/msr-amd64.freebsd" -o ~/msr && chmod +x ~/msr
-curl --silent "https://raw.githubusercontent.com/qualiu/msr/master/tools/nin-amd64.freebsd" -o ~/nin && chmod +x ~/nin
+curl --silent "https://raw.githubusercontent.com/qualiu/msr/main/tools/msr-amd64.freebsd" -o ~/msr && chmod +x ~/msr
+curl --silent "https://raw.githubusercontent.com/qualiu/msr/main/tools/nin-amd64.freebsd" -o ~/nin && chmod +x ~/nin
 ```
 
 ---
@@ -128,7 +128,7 @@ curl --silent "https://raw.githubusercontent.com/qualiu/msr/master/tools/nin-amd
 
 For scripts that auto-detect the current platform and download the correct binary:
 
-- **Linux / macOS / Cygwin / FreeBSD**: [`check-download-tools.sh`](https://github.com/qualiu/msr/blob/master/check-download-tools.sh)
+- **Linux / macOS / Cygwin / FreeBSD**: [`check-download-tools.sh`](https://github.com/qualiu/msr/blob/main/check-download-tools.sh)
   ```bash
   # Download to ~ (default)
   bash check-download-tools.sh
@@ -146,7 +146,7 @@ For scripts that auto-detect the current platform and download the correct binar
 
 ## Integrity Verification
 
-Verify downloaded binaries against known MD5 checksums in [`md5.txt`](https://github.com/qualiu/msr/blob/master/tools/md5.txt):
+Verify downloaded binaries against known MD5 checksums in [`md5.txt`](https://github.com/qualiu/msr/blob/main/tools/md5.txt):
 
 ```bash
 # Linux / macOS
@@ -154,7 +154,7 @@ md5sum msr* nin* | msr -t "\s+\**" -o " " -PAC | nin md5.txt -m
 # Returns: count of verified files (should equal number of downloaded files)
 ```
 
-Known MD5 values (from [`md5.txt`](https://github.com/qualiu/msr/blob/master/tools/md5.txt)):
+Known MD5 values (from [`md5.txt`](https://github.com/qualiu/msr/blob/main/tools/md5.txt)):
 
 | File                | MD5                                |
 | ------------------- | ---------------------------------- |

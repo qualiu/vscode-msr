@@ -14,7 +14,7 @@ const DefaultCheckingUrlFromConfig: string = vscode.workspace.getConfiguration('
 function getSourceUrls(): string[] {
 	let urlSet = new Set<string>()
 		.add(DefaultCheckingUrlFromConfig.replace(/[/]$/, '').trim() + '/')
-		.add('https://raw.githubusercontent.com/qualiu/msr/master/tools/')
+		.add('https://raw.githubusercontent.com/qualiu/msr/main/tools/')
 		.add('https://gitlab.com/lqm678/msr/-/raw/master/tools/')
 		.add('https://master.dl.sourceforge.net/project/avasattva/')
 		;

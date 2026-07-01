@@ -58,7 +58,7 @@ See [Download Links](docs/download-links.md) for the full platform/architecture/
   - Grouped aliases: `find-bp` (Bond+Proto+Thrift), `find-ui` (JS+TS+Vue), `find-code`, `find-doc`, `find-config`.
   - Users can add more via [settings](docs/vscode-msr-user-guide.md#custom-user-aliases). Run `find-alias gfind -Output name` to discover all.
 
-- All just leverage [tiny msr+nin EXE](https://github.com/qualiu/msr/blob/master/README.md) **without** `storage`/`cache`, `server`/`service`, `network`, etc.
+- All just leverage [tiny msr+nin EXE](https://github.com/qualiu/msr/blob/main/README.md) **without** `storage`/`cache`, `server`/`service`, `network`, etc.
 
 ## Documentation
 
@@ -107,11 +107,11 @@ See [Download Links](docs/download-links.md) for the full platform/architecture/
 Since out of `vscode`, no menus/mouse support, use `gfind-xxx`/`find-xxx` to [search](#code-mining-without-or-with-little-knowledge) and [replace](#replace-file-text-with-preview-and-backup), see [screenshot-2](images/cooked-cmd-alias-doskeys-can-be-used-in-many-IDEs.png):
 ![cooked-cmd-alias-doskeys-can-be-used-in-many-IDEs.png](images/cooked-cmd-alias-doskeys-can-be-used-in-many-IDEs.png)
 
-More powerful usages + examples see [overview doc](https://github.com/qualiu/msr/blob/master/README.md) or just run [msr/nin](https://qualiu.github.io/msr/usage-by-running/msr-Windows.html) to see [color doc](https://qualiu.github.io/msr/usage-by-running/msr-Windows.html) (Windows, [Linux here](https://qualiu.github.io/msr/usage-by-running/msr-CentOS-7.html)) or [text doc](https://raw.githubusercontent.com/qualiu/msr/master/tools/readme.txt).
+More powerful usages + examples see [overview doc](https://github.com/qualiu/msr/blob/main/README.md) or just run [msr/nin](https://qualiu.github.io/msr/usage-by-running/msr-Windows.html) to see [color doc](https://qualiu.github.io/msr/usage-by-running/msr-Windows.html) (Windows, [Linux here](https://qualiu.github.io/msr/usage-by-running/msr-CentOS-7.html)) or [text doc](https://raw.githubusercontent.com/qualiu/msr/main/tools/readme.txt).
 
 ## More Freely to Use and Help You More
 
-Auto added [msr](https://github.com/qualiu/msr#liberate--digitize-daily-works-by-2-exe-file-processing-data-mining-map-reduce) folder to `%PATH%` (Windows) or `$PATH`(Linux) to help your [daily file processing](https://github.com/qualiu/msr/blob/master/README.md#scenario-glance).
+Auto added [msr](https://github.com/qualiu/msr#liberate--digitize-daily-works-by-2-exe-file-processing-data-mining-map-reduce) folder to `%PATH%` (Windows) or `$PATH`(Linux) to help your [daily file processing](https://github.com/qualiu/msr/blob/main/README.md#scenario-glance).
 
 ### Default: Auto Check and Download Tools and Add to PATH
 
@@ -956,7 +956,7 @@ To test or tune `Regex` patterns for finding definitions or references, use [msr
 - Input from file: msr **-p** `my-class.hpp` -t `"^\s*class (\w+\s+)?\bMyClass"`
 - Recursively search: msr **-r -p** `my-class.hpp,src,folder2` -t `"^\s*class (\w+\s+)?\bMyClass"`
 
-See [msr User Guide](docs/msr-user-guide.md) for the complete reference of all 70+ composable search/replace options including text filters, path filters, file size/time filters, block matching, and more. Also see [overview doc](https://github.com/qualiu/msr/blob/master/README.md) and [readme.txt](https://raw.githubusercontent.com/qualiu/msr/master/tools/readme.txt) (or try [**msrUI**](https://github.com/qualiu/msrUI)).
+See [msr User Guide](docs/msr-user-guide.md) for the complete reference of all 70+ composable search/replace options including text filters, path filters, file size/time filters, block matching, and more. Also see [overview doc](https://github.com/qualiu/msr/blob/main/README.md) and [readme.txt](https://raw.githubusercontent.com/qualiu/msr/main/tools/readme.txt) (or try [**msrUI**](https://github.com/qualiu/msrUI)).
 
 ## Welcome to Contribute
 
@@ -972,7 +972,7 @@ Please help to set the `Regex` patterns for them if you want. You can:
 - Debug this extension:
   - Use `vscode` to open [this project](https://github.com/qualiu/vscode-msr) start (press `F5`) to debug, if you've cloned it.
   - Set/Check `msr.debug` to enable output debugging info, if you just installed this extension.
-- See the docs [here](#brief-usage-summary-for-search-or-configuration) or on [msr](https://github.com/qualiu/msr/blob/master/README.md).
+- See the docs [here](#brief-usage-summary-for-search-or-configuration) or on [msr](https://github.com/qualiu/msr/blob/main/README.md).
 
 ### Check and Update this doc
 

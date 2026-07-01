@@ -15,7 +15,7 @@ A comprehensive guide for **humans** to learn and use msr - the powerful cross-p
 
 msr is highly optimized for speed:
 - **2X~15X+** faster than `findstr` on Windows ([benchmark](https://github.com/qualiu/msr/blob/gh-pages/perf/summary-full-Windows-comparison-2019-08-11.md))
-- **3X~10X+** faster than `grep` on macOS ([benchmark](https://github.com/qualiu/msr/blob/master/perf/summary-full-Darwin-Arm64-comparison-2021-11-20.md))
+- **3X~10X+** faster than `grep` on macOS ([benchmark](https://github.com/qualiu/msr/blob/main/perf/summary-full-Darwin-Arm64-comparison-2021-11-20.md))
 - **1.5~3X+** vs `grep` on Linux ([benchmark](https://github.com/qualiu/msr/blob/gh-pages/perf/summary-part-CentOS-comparison-2019-08-11.md))
 
 ### Supported Platforms

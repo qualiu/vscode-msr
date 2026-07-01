@@ -9,6 +9,7 @@ All notable changes to this "vscode-msr" extension will be documented in this fi
   - Submodule support flows through `--git-ls-args "--recurse-submodules"` when `msr.<repo>.searchGitSubModuleFolders` is `true`; otherwise no `--git-ls-args` is emitted.
   - Upgrading `msr` without re-cooking aliases still works (new `msr` accepts the legacy `-w file --no-check` form); re-cook (reload VSCode or run `cook-cmd-alias`) to get the faster path.
 - Added 5 unit tests covering CMD/Bash × new/legacy branches plus the no-submodule case.
+- Switched `qualiu/msr` GitHub URL from `master` to `main` branch (raw + blob + `/raw/`) in code (`src/toolSource.ts` + `package.json` default `msr.default.checkingToolUrl`) and docs (`README.md`, `Manually-Download-Tools.md`, `docs/download-links.md`, `docs/msr-user-guide.md`, `docs/msr-ai-agent-reference.md`). GitLab (`lqm678/msr` `master`), Gitee (`qualiu/msr` `master`), and SourceForge sources are unchanged.
 
 ## [2.2.5]
 

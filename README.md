@@ -241,10 +241,10 @@ Auto [**set project specific alias**](#auto-set-command-shortcuts-for-new-termin
 
 - Create [**custom common alias**](#custom-alias-to-auto-sync-across-local-and-remote-ssh-hosts-plus-docker-containers) **once-for-all** to help automate daily work across Windows + Remote SSH hosts + containers.
 - Please use [**built-in aliases**](./Common-Alias.md) like `gpc` or `gpc-sm`/`gpc-sm-reset` / `git-sm-xxx` to pull/update your git repository.
-- The `gfind-xxx` aliases use **git hash-based cache validation**:
-  - Cache is automatically refreshed when git commit changes (branch switch, new commits, etc.)
-  - The `update-repo-paths` script checks `git rev-parse HEAD` hash to detect changes.
-  - Set `msr.refreshTmpGitFileListDuration` to large value (like `12hours` / `3days`) for time-based fallback.
+- The `gfind-xxx` aliases pick their backend at cook time based on installed `msr`:
+  - **New `msr` (supports `--repos`)**: `msr --repos .` runs `git ls-files -z` internally per call. No cache file, no hash check — always current.
+  - **Older `msr` (fallback)**: `update-repo-paths` script checks `git rev-parse HEAD` hash to refresh a tmp file list, then `msr -w <tmp-file> --no-check`.
+  - Set `msr.refreshTmpGitFileListDuration` to large value (like `12hours` / `3days`) for time-based fallback (legacy backend only).
 - 3 methods to handle `gfind-xxx` cache if needed:
   - 1(Auto): Git hash check handles most cases automatically (branch switches, new commits).
   - 2(Alternative): Use [**find-xxx**](#try-rgfind-xxx-to-search-multiple-git-repositories) which has same results of `gfind-xxx` most time.
@@ -333,7 +333,7 @@ Many other [**common shortcuts**](/src/commonAlias.ts) like (run `alias` to see 
 - Use [**gfind-xxx**](#try-to-use-gfind-xxx-instead-of-find-xxx-aliasdoskey) instead of **find-xxx** if warned [**exemptions**](#try-to-use-gfind-xxx-instead-of-find-xxx-aliasdoskey) when initializing new terminals.
 - You can search **in vscode terminal** then **click** the results to **open and locate** them.
 - You can also start [**code-mining**](#code-mining-without-or-with-little-knowledge) or [replacing files](#replace-file-text-with-preview-and-backup) out of vscode ([System terminals or other IDEs](#the-cookeddumped-aliasdoskey-can-be-used-in-many-ides-not-just-vscode)).
-  - The `gfind-*`/`find-*` script files need nothing extra (`gfind-*` read the `git ls-files` cache; `find-*` self-load env on first line). Run **use-this-alias** only to use **doskey-style** aliases or load env vars into the current shell interactively.
+  - The `gfind-*`/`find-*` script files need nothing extra (`gfind-*` uses `msr --repos .` on new `msr`, or reads the `update-repo-paths` cache on older `msr`; `find-*` self-load env on first line). Run **use-this-alias** only to use **doskey-style** aliases or load env vars into the current shell interactively.
 - If using alias(like `find-spring-ref`) in a **nested command** (like `for/while-loop` or `command|pipe`), or **script files** (like `*.bat/cmd` or `*.sh`)
   - Use **full-name** (like `find-spring-ref.cmd`) or **full path** (like `~/cmdAlias/find-spring-ref`).
 - **Fix AI Agent cannot search Chinese (CJK) with `gfind-xxx`/`msr`/`nin` on Windows non-UTF-8 locale (ACP≠65001)**: command-line CJK patterns get truncated; embed a UTF-8 manifest into `msr.exe`/`nin.exe` to fix it: [Repair-MsrNinUtf8ArgsOnWindowsNonUtf8Acp.ps1](https://github.com/qualiu/msrTools/blob/master/common/Repair-MsrNinUtf8ArgsOnWindowsNonUtf8Acp.ps1).
@@ -360,10 +360,9 @@ After [cooking alias scripts](#make-command-shortcuts-to-search-or-replace-in-or
     - But `find-xxx` are **better** than `gfind-xxx` in scenarios below:
       - New files not in git - `gfind-xxx` cannot find them, use `find-xxx`.
       - Files in `.gitignore` - `gfind-xxx` excludes them, use `find-xxx` if needed.
-  - `gfind-xxx` / `rgfind-xxx` use **git hash-based cache validation**:
-    - Auto run `update-repo-paths` script which checks `git rev-parse HEAD` hash.
-    - Cache is refreshed automatically when git commit changes (branch switch, pulls, etc.).
-    - Uses `git ls-files` to get precise file list saved to a tmp file.
+  - `gfind-xxx` / `rgfind-xxx` pick their backend at cook time:
+    - **New `msr` (supports `--repos`)**: `msr --repos .` runs `git ls-files -z` per repo internally on each call — no cache file, always current. Submodule support via `--git-ls-args "--recurse-submodules"` when `msr.<repo>.searchGitSubModuleFolders` is `true`.
+    - **Older `msr` (fallback)**: `update-repo-paths` script checks `git rev-parse HEAD` hash and refreshes a tmp file (`/tmp/git-paths-<repo>`), then `msr -w <tmp-file> --no-check`.
 
 ```bash
 Now you can directly use the command shortcuts in/out-of vscode to search + replace like:

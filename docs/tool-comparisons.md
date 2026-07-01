@@ -317,7 +317,7 @@ nin file1.txt file2.txt "^(\w+)" -u
 
 vscode-msr provides two sets of search aliases:
 - **`find-xxx`**: Uses `-rp .` (recursive directory traversal)
-- **`gfind-xxx`**: Uses `-w git-paths-file` (pre-cached git file list)
+- **`gfind-xxx`**: Uses `msr --repos .` on new `msr` (runs `git ls-files -z` per call, always current), or `-w git-paths-file` on older `msr` (hash-checked cache)
 
 | Scenario                    | find-xxx           | gfind-xxx                   | Recommendation         |
 | --------------------------- | ------------------ | --------------------------- | ---------------------- |
@@ -354,7 +354,7 @@ gfind-py -t "class\s+MyClass\b"               # Or use base alias with custom re
 # gfind-py-def MyClass                        # May be slow or return 0 matches
 ```
 
-> **Technical note**: The `gfind-xxx` aliases read file lists from `git ls-files` cached output. For small repos, this avoids repeated file system traversal. For large repos, the overhead of parsing the cached list may exceed direct traversal time.
+> **Technical note**: The `gfind-xxx` aliases invoke `git ls-files` for scoping — via `msr --repos .` internally on new `msr` (no cache), or via a hash-validated tmp cache on older `msr`. For small repos, either backend is near-instant. For large repos with the legacy backend, parsing the cached list may exceed direct traversal time; the new backend avoids the cache entirely.
 >
 > **⚠️ `-def` alias reliability**: The `-def` aliases use complex `--nt` exclusion regex that can be slow or fail on repos with long lines (2000+ characters). **Recommended**: Use `-ref` with `-x "class"` or `-x "function"`, or use base alias with custom `-t` regex. Add `-d`/`--sp`/`--xp` to narrow scope.
 

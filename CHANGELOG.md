@@ -2,6 +2,14 @@
 
 All notable changes to this "vscode-msr" extension will be documented in this file.
 
+## [2.2.6]
+
+- `gfind-xxx`/`rgfind-xxx`: Prefer `msr --repos .` when the installed `msr` supports it (auto-detected via `msr -h`); fall back to the `update-repo-paths` cache script for older `msr`.
+  - New-version branch drops the `update-repo-paths.cmd/sh` script, the `MSR_REPO_PATHS_FILE` env var, and the tmp `git-paths-*` file entirely — `msr` runs `git ls-files -z` per repo internally.
+  - Submodule support flows through `--git-ls-args "--recurse-submodules"` when `msr.<repo>.searchGitSubModuleFolders` is `true`; otherwise no `--git-ls-args` is emitted.
+  - Upgrading `msr` without re-cooking aliases still works (new `msr` accepts the legacy `-w file --no-check` form); re-cook (reload VSCode or run `cook-cmd-alias`) to get the faster path.
+- Added 5 unit tests covering CMD/Bash × new/legacy branches plus the no-submodule case.
+
 ## [2.2.5]
 
 - Fix AI Agent / non-UTF-8 Windows locale (ACP≠65001) failing to search CJK with `gfind-xxx`/`msr`/`nin`: accept the UTF-8-manifest-patched `msr.exe`/`nin.exe` as up-to-date (no false "new version" prompt), and document the `Repair-MsrNinUtf8ArgsOnWindowsNonUtf8Acp.ps1` fix in README.

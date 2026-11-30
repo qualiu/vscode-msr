@@ -49,7 +49,10 @@ exit "$result"
 `;
                 return spawnSync(shell, ['-c', code, 'test', ...args], {
                     cwd: nested, encoding: 'utf8',
-                    env: { ...process.env, [PreviewMsrVariable]: marker ? executable : '', Git_List_Args: gitArgs, TEST_RESULT: result }
+                    env: {
+                        ...process.env, [PreviewMsrVariable]: marker ? executable : '', Git_List_Args: gitArgs, TEST_RESULT: result,
+                        Skip_Junk_Name: '--np', Skip_Junk_Paths: '.*'
+                    }
                 });
             };
             for (const shell of ['/bin/bash', '/bin/zsh']) {
@@ -57,10 +60,14 @@ exit "$result"
                     const result = run(shell, ['-x', '示例 ; $HOME', '-f', 'foo|bar'], true, '', code);
                     assert.strictEqual(result.status, Number(code), result.stderr);
                     assert.ok(result.stdout.includes(`preview:${repo}\n`));
-                    assert.ok(result.stdout.includes('<--git-ls-args>\n<--no-others>\n'));
+                    assert.ok(result.stdout.includes('<--git-ls-args>\n<--no-others>\n<-P>\n'));
+                    assert.ok(!result.stdout.includes('<--np>'));
                     assert.ok(result.stdout.includes('<-x>\n<示例 ; $HOME>\n<-f>\n<foo|bar>\n'));
                     assert.ok(result.stdout.endsWith(`cwd:${nested}\n`));
                 }
+                const whitespaceOnly = run(shell, ['-x', 'sample'], true, ' \t ');
+                assert.strictEqual(whitespaceOnly.status, 0, whitespaceOnly.stderr);
+                assert.ok(whitespaceOnly.stdout.startsWith(`preview:${repo}\n`));
                 for (const result of [run(shell, ['-l'], true), run(shell, ['-x', 'sample'], false), run(shell, ['-x', 'sample'], true, '--recurse-submodules')]) {
                     assert.strictEqual(result.status, 7, result.stderr);
                     assert.ok(result.stdout.startsWith('legacy:<-w>\n'));

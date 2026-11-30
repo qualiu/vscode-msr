@@ -19,7 +19,7 @@ export function withGitSearchPreview(legacy: string, repoRoot: string, msr: stri
   const executable = quotePosixArgument(msr);
   const extraArgs = oldSearch[1].replace(/\s+--no-check(?=\s|$)/g, '');
   const preview = `if [ "\${${PreviewMsrVariable}:-}" = ${executable} ] && [ -x ${executable} ] && (
-  [ -z "\${Git_List_Args:-}" ] || exit 1
+  case "\${Git_List_Args:-}" in *[![:space:]]*) exit 1 ;; esac
   repo=$(git rev-parse --show-toplevel 2>/dev/null) && [ "$repo" = ${root} ] || exit 1
   query=false
   while [ "$#" -gt 0 ]; do
@@ -32,7 +32,7 @@ export function withGitSearchPreview(legacy: string, repoRoot: string, msr: stri
   done
   "$query"
 ); then
-  (cd -- ${root} && ${executable} --repos . --git-ls-args "--no-others" -k 4096 --group-by none --report full --row-snippet none --skip-binary=false --parallel none${extraArgs} "$@")
+  (cd -- ${root} && ${executable} --repos . --git-ls-args "--no-others" -P -k 4096 --group-by none --report full --row-snippet none --skip-binary=false --parallel none${extraArgs} "$@")
   ${standalone ? 'exit' : 'return'} $?
 fi
 `;

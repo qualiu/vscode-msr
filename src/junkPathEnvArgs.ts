@@ -92,14 +92,18 @@ export function getSkipJunkPathEnvCommand(terminalType: TerminalType, repoFolder
   const [name, value] = getJunkPathEnvValue(repoFolder, isForProjectCmdAlias);
   const trimmedRepoName = !isForProjectCmdAlias || isNullOrEmpty(repoFolder) ? 'tmp-list' : getProjectFolderKey(path.basename(repoFolder));
   const newLine = isWindowsTerminal ? "\r\n" : "\n";
-  const searchSubModuleArg = GitListFileRecursiveArg(isForProjectCmdAlias ? getRepoFolderName(repoFolder) : '');
+  const configuredSubModuleArg = GitListFileRecursiveArg(isForProjectCmdAlias ? getRepoFolderName(repoFolder) : '');
+  const searchSubModuleArg = isWindowsTerminal ? configuredSubModuleArg : configuredSubModuleArg.trim();
+  const setSubModuleCommand = !isWindowsTerminal && !isForProjectCmdAlias
+    ? `[ -z "\${${SearchGitSubModuleEnvName}+x}" ] && ${getSetEnvCommand(false, SearchGitSubModuleEnvName, searchSubModuleArg, false, false)}`
+    : getSetEnvCommand(isWindowsTerminal, SearchGitSubModuleEnvName, searchSubModuleArg, false, !isForProjectCmdAlias);
   const repoFolderName = path.basename(repoFolder);
   const expirationTime = isForProjectCmdAlias ? getConfigValueOfProject(repoFolderName, "refreshTmpGitFileListDuration") : TmpGitFileListExpiration;
 
   let setEnvCommandLines = getSetEnvCommand(isWindowsTerminal, SkipJunkPathEnvArgName, name, false, !isForProjectCmdAlias)
     + newLine + getSetEnvCommand(isWindowsTerminal, SkipJunkPathEnvArgValue, value, false, !isForProjectCmdAlias)
     + newLine + getSetEnvCommand(isWindowsTerminal, GitRepoEnvName, trimmedRepoName, false, !isForProjectCmdAlias)
-    + newLine + getSetEnvCommand(isWindowsTerminal, SearchGitSubModuleEnvName, searchSubModuleArg, false, !isForProjectCmdAlias)
+    + newLine + setSubModuleCommand
     + newLine + getSetEnvCommand(isWindowsTerminal, GitFileListExpirationTimeEnvName, expirationTime, false, !isForProjectCmdAlias)
     + newLine;
 

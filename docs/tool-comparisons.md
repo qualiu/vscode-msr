@@ -317,7 +317,7 @@ nin file1.txt file2.txt "^(\w+)" -u
 
 vscode-msr provides two sets of search aliases:
 - **`find-xxx`**: Uses `-rp .` (recursive directory traversal)
-- **`gfind-xxx`**: Uses `-w git-paths-file` (pre-cached git file list)
+- **`gfind-xxx`**: Uses Git-selected paths; the figures below measure the legacy cached-list backend, not native `--repos`.
 
 | Scenario                    | find-xxx           | gfind-xxx                   | Recommendation         |
 | --------------------------- | ------------------ | --------------------------- | ---------------------- |
@@ -341,11 +341,11 @@ vscode-msr provides two sets of search aliases:
 **When to use each:**
 
 ```bash
-# Small repos: gfind-xxx is faster
-gfind-ts -t "\bTargetSymbol\b"      # Uses cached git file list
+# Git-scoped TypeScript search
+gfind-ts -t "\bTargetSymbol\b"
 
-# Large repos: find-xxx is more reliable
-find-cs -t "\bTargetSymbol\b"       # Directory traversal scales better
+# Filesystem scope, including outside a repository
+find-cs -t "\bTargetSymbol\b"
 
 # Definition search: use -ref with -x (more reliable than -def)
 gfind-py-ref MyClass -x class                 # Reliable: find "class MyClass"
@@ -354,7 +354,7 @@ gfind-py -t "class\s+MyClass\b"               # Or use base alias with custom re
 # gfind-py-def MyClass                        # May be slow or return 0 matches
 ```
 
-> **Technical note**: The `gfind-xxx` aliases read file lists from `git ls-files` cached output. For small repos, this avoids repeated file system traversal. For large repos, the overhead of parsing the cached list may exceed direct traversal time.
+> Choose Git or filesystem scope before comparing timings. See [alias activation and backends](vscode-msr-user-guide.md#how-aliases-are-activated) for when the preview uses native `--repos`.
 >
 > **⚠️ `-def` alias reliability**: The `-def` aliases use complex `--nt` exclusion regex that can be slow or fail on repos with long lines (2000+ characters). **Recommended**: Use `-ref` with `-x "class"` or `-x "function"`, or use base alias with custom `-t` regex. Add `-d`/`--sp`/`--xp` to narrow scope.
 
@@ -374,15 +374,13 @@ msr -rp . -f "\.yaml$" -b "^apiVersion:" -Q "" -y -t "image:" -a
 
 ### 2. Return Value = Match Count
 
-Enables quantitative scripting impossible with 0/1 boolean returns:
+The logical result is usually a positive count for matches, not a grep-style status. Use a structured report when correctness depends on the count:
 
 ```bash
-# "Alert if more than 100 errors in this file"
-msr -p app.log -x "ERROR" -H 0
-if ($LASTEXITCODE -gt 100) { Send-Alert "Too many errors: $LASTEXITCODE" }
+msr -p app.log -x 'ERROR' -H 0 --report json -IC
 ```
 
-> ⚠️ **Cross-platform caveat**: On Linux/macOS, exit codes are 8-bit (max 255); on some MinGW, 7-bit (max 127). A count of 256 wraps to 0. For threshold checks that may exceed these limits, use `--exit gt255-to-255` (Linux/macOS) or `--exit gt127-to-127` (MinGW) to cap values. Existence checks (`-H 1 -J`, return 0 or 1) are always safe. On Windows, no truncation occurs.
+Check scan completeness and errors before reading `matchedRows`; the process status can wrap. See [Exact Counts and Completeness](msr-nin-shared-reference.md#safe-patterns-for-all-platforms).
 
 ### 3. Skip-Write if Unchanged
 

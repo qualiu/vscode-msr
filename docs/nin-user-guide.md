@@ -172,19 +172,11 @@ nin error.log nul "^(\w+)" -pd --sum -H 5
 # Shows: top 5 items + cumulative% at each step
 # e.g. top 5 = 77.5% of all errors → helps answer "what % do my top 5 cover?"
 
-# Get count without output (-H 0) for scripting
-# PowerShell/CMD:
-nin error.log nul "^(\w+)" -pd -H 0 2>nul
-# Bash/zsh:
-nin error.log nul "^(\w+)" -pd -H 0 2>/dev/null
-# Exit code = total unique key count (12), no output → use in conditionals
-# e.g. PowerShell: if ($LASTEXITCODE -gt 10) { "Too many error types!" }
+# Hide distribution rows and show the exact key count on topic-capable builds.
+nin error.log nul "^(\w+)" -pd -H 0 --report count -C
 ```
 
-> **`-J` and sorting — critical interaction:**
-> - **Any sorting flag (`-p`, `-a`, `-d`) forces full read**: nin must collect all data before sorting, so `-J` cannot early-exit. Exit code = total count (key count with `-p`/`-u`; row count with `-a`/`-d` alone).
-> - **No sorting flags (`-u` alone, plain diff/intersection)**: `-J` enables true early-exit after N lines. Exit code = N (lines actually output).
-> - **`-H 0`**: always outputs nothing; exit code = total count (works in all modes, useful for scripting).
+`-H` limits display by default. `-J` can stop on a positive head quota in some modes; distribution still needs to read and count its input. Capture-mode `-n` may emit uncaptured records that are not in the logical count, even with `-H 0`. See `nin -h limits,reports` for the installed build.
 
 #### Auto Top-N: Stop at percentage threshold with `-K`
 
@@ -239,12 +231,11 @@ msr -rp logs/ -f "\.log$" -t "(\w+Exception|\w+Error)\b" -PAC |
 msr -rp logs/ -f "access\.log" -PAC |
   nin nul "HTTP/\d\.\d\"\s+([45]\d\d)" -pd --sum -H 10
 
-# Get just the count for CI/CD alerting (no output, use exit code)
-nin error.log nul "^(\w+Exception)" -pd -H 0 2>nul
-# Returns unique exception type count as exit code
+# Request the exact unique exception count instead of using process status.
+nin error.log nul "^(\w+Exception)" -pd -H 0 --report count -C
 ```
 
-> 📖 **More Pareto analysis examples**: See [Cumulative Pareto Analysis](use-cases-and-comparisons.md#cumulative-pareto-analysis) for real-world applications in log triage, capacity planning, and cost optimization.
+For Pareto recipes and denominator rules, run `nin -h distribution` or see the [nin Agent Reference](nin-ai-agent-reference.md#frequency-and-exact-counts).
 
 ### 4. Filtering Structured Files (Structure-Preserving)
 
@@ -538,21 +529,15 @@ nin returns useful values for scripts:
 
 > **Note**: The -1 error code is truncated by shells to 8 bits (255) or 7 bits (127 on some MinGW). The exact value depends on your shell environment.
 
-> **Cross-platform exit code truncation**: On non-Windows platforms, exit codes are truncated (8-bit max 255 on Linux/macOS; 7-bit max 127 on some MinGW), which can cause counts to wrap to 0. Use `--exit gt255-to-255` to cap values, or parse the summary line for exact large counts. See [Return Value Cross-Platform Behavior](msr-nin-shared-reference.md#return-value-cross-platform-behavior) for full details.
+Platform-limited statuses can wrap. Use a count report or structured summary instead of process status for exact results. See [Return Value Cross-Platform Behavior](msr-nin-shared-reference.md#return-value-cross-platform-behavior) for stream and coverage checks.
 
 ```bash
-# Bash/zsh: check if files differ
-nin file1.txt file2.txt "^(\S+)" -H 0
-if [ $? -eq 0 ]; then echo "Files have same keys"; fi
-
-# PowerShell:
-# nin expected.txt actual.txt -H 0
-# if ($LASTEXITCODE -eq 0) { "Test passed" } else { "Found $LASTEXITCODE differences" }
-
-# CMD:
-# nin expected.txt actual.txt -H 0
-# if %ERRORLEVEL% EQU 0 (echo Test passed) else (echo Found %ERRORLEVEL% differences)
+# Compare both directions for key-set equality, not just one.
+nin --ignore-env all --first expected.txt --latter actual.txt --regex-first '^(\S+)' -Z --output-format jsonl -C
+nin --ignore-env all --first actual.txt --latter expected.txt --regex-first '^(\S+)' -Z --output-format jsonl -C
 ```
+
+Require a complete, error-free final summary with zero logical differences in both directions. This checks key sets, not row ordering, multiplicity, or file byte equality. See the [nin Agent Reference](nin-ai-agent-reference.md#compare-records-by-key).
 
 ## Troubleshooting
 

@@ -465,9 +465,11 @@ gfind-cs-ref Logger -x "using"    # References containing "using" literally
 - **External terminals**: Run `update-alias` or `use-this-alias` in an external terminal to load aliases.
 - **Alias files**: On Windows, aliases are stored in `%USERPROFILE%\msr-cmd-alias.doskeys`. On Linux/macOS, they are in `~/msr-cmd-alias.bashrc`. See [Common-Alias.md — Alias Loading](https://github.com/qualiu/vscode-msr/blob/master/Common-Alias.md#alias-loading-for-different-terminal-types) for the full terminal-to-file mapping.
 
-> **Important for git repos**: **Open the repo directory in VS Code** to automatically generate aliases and repo-specific environment variables (`$Skip_Junk_Paths`, `$Skip_Junk_Name`). When properly initialized, `find-*` aliases use `--np "git ignore path regex pattern"` (derived from `.gitignore`) for precise exclusion. Without initialization, they fall back to the default `--nd "junk folder regex pattern"` from the `msr.default.skipFolders` setting (configurable). For external terminals, run `use-this-alias` to load already-generated repo-specific aliases (requires VS Code to have opened the repo first).
+Open the repo directory in VS Code to initialize its project aliases. In an external terminal, `use-this-alias` loads the already-generated project aliases. `find-*` and `sort-*` traverse the filesystem, using project ignore filters where available and default skips otherwise; they are not Git inventories. `gfind-*` and `gsort-*` use Git-selected paths and do not need the filesystem ignore regex to select them.
 
-Supported terminal types: CMD, PowerShell, Pwsh, Bash (Linux/macOS), WSL, MinGW (Git Bash), Cygwin.
+The default Git alias backend reads a cached file list. The opt-in `msr.previewToolchain` on Apple Silicon Bash/Zsh can use native tracked-only `--repos` for `gfind-file`, `gfind-small`, and the supported Git top and size/time sort aliases when the preview pair passes verification. Other aliases and ineligible invocations keep their existing backend. Direct `msr --repos` defaults to including untracked non-ignored files; use `--git-ls-args "--no-others"` when matching a tracked-only alias is required.
+
+Supported terminal types include CMD, PowerShell, Bash and Zsh on supported POSIX hosts, WSL, MinGW (Git Bash), and Cygwin.
 
 ## Managing Aliases
 

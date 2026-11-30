@@ -135,25 +135,15 @@ git-find-content "OldSymbol|NewSymbol"
 
 ### 2) Incremental CI and Change-Quality Gates
 
-This scenario focuses on PR-scoped checks, fail-fast validation, and threshold decisions by return values.
+This example checks current worktree content under paths changed by the branch. For only changed lines, use the patch recipe in `msr -h git` instead.
 
 ```bash
-# Build changed-file scope
-git diff --name-only HEAD~1 | msr -t "\.(cs|java|ts|py)$" -PIC > /tmp/scope.txt
-
-# Whitespace check on changed files only
-msr -w /tmp/scope.txt -t "\S\s+$" --no-check -l
-
-# Existence check (fast global stop)
-msr -w /tmp/scope.txt -t "\bdeprecatedApi\b" --no-check -H 1 -J
-
-# Exact count for threshold decision
-msr -w /tmp/scope.txt -t "TODO|FIXME" --no-check -H 0
+# From the repo root, replace origin/main with the intended base ref.
+git diff 'origin/main...HEAD' --name-only -z --diff-filter=ACMRTUXB |
+  msr -w stdin --path-list-format nul -f '\.(java|ts|py)$' -t 'TODO|FIXME' -H 0 --report json -IC
 ```
 
-Typical gate logic (msr):
-- `-H 1 -J`: yes/no existence gate (fast global stop)
-- `-H 0`: hide matched output; keep summary (count info) visible by default
+Check Git's status separately, then require a complete, error-free msr report before applying a threshold to `matchedRows`. `-H 0` hides rows, not their count. A failed producer can otherwise look like an empty path list.
 
 ---
 
@@ -246,8 +236,8 @@ For detailed comparison tables, benchmarks, and irreplaceable-feature analysis:
 | Time-sorted merge             | `msr -rp logs/ -f "\.log$" -F "time-regex"`                                                   |
 | Numeric statistics            | `msr -p file -t "(\d+)" -s "" -n -H 0 -C`                                                     |
 | Batch execute                 | `msr -p list.txt -t "(.+)" -o "cmd \"\1\"" -XMO`                                              |
-| Existence check               | `msr -p file -t "\bTargetSymbol\b" -H 1 -J`                                                   |
-| Exact count (scripting)       | `msr -p file -t "\bTargetSymbol\b" -H 0`                                                      |
+| Find an example               | `msr -p file -t "\bTargetSymbol\b" -H 1 -J`                                                   |
+| Exact count report            | `msr -p file -t "\bTargetSymbol\b" -H 0 --report count -IC`                                    |
 
 ### Common nin Patterns
 
@@ -262,7 +252,7 @@ For detailed comparison tables, benchmarks, and irreplaceable-feature analysis:
 | Pareto analysis             | `nin file nul "(regex)" -pd --sum -K 5.0`         |
 | Structure-preserving filter | `nin file exclude "(regex1)" "(regex2)" -wn -PAC` |
 | Pipe distribution           | `command \| nin nul "(regex)" -pd`                |
-| Silent count (scripting)    | `nin file nul "(regex)" -pd -H 0 2>nul`           |
+| Exact count report         | `nin file nul "(regex)" -pd -H 0 --report count -C` |
 
 ### Common vscode-msr Alias Patterns
 

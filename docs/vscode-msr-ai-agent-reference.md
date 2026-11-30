@@ -57,7 +57,7 @@ Minimal rule:
 ## Agent Decision Tree (Minimal)
 
 1. Choose scope:
-   - Git-scoped candidates: `gfind-*`; check the alias's Git options if only tracked paths are wanted.
+   - Git-scoped automation: prefer direct `msr --repos` when supported; set tracked-only scope explicitly when required. For interactive shortcuts, use `gfind-*`.
    - Filesystem scope, including use outside Git: `find-*`.
    - Multiple sibling repos: `rgfind-*`
 2. Choose target:
@@ -74,8 +74,8 @@ Minimal rule:
 
 ### 1) Base aliases vs `-def` / `-ref`
 
-- Base aliases (`find-{ext}`, `gfind-{ext}`, `find-file`, `find-small`) pass all args via `$*`.
-- `-def` / `-ref` aliases treat the first positional argument as the search term (`$1`), then append extra args.
+- Base aliases (`find-{ext}`, `gfind-{ext}`, `find-file`, `find-small`) accept ordinary search or listing flags.
+- `-def` / `-ref` aliases treat the first positional argument as the search term, then append extra args. Inspect the active shell definition when quoting or argument forwarding matters.
 
 ### 2) Required match flags for base aliases
 
@@ -94,7 +94,7 @@ gfind-cs -x "TODO"
 
 For search aliases, `--out-index` is already built-in. Do not append it again.
 
-For compact read-only evidence, use the installed `msr`'s native grouped rows when available; see [Hard Guardrails](ai-agent-usage-guide.md#hard-guardrails-read-first). Do not add `-P` to remove repeated paths: it also removes the line locator. An alias may still use the cached-list backend when the direct `msr` supports `--repos`.
+For compact read-only evidence, use the installed `msr`'s native grouped rows when available; see [Hard Guardrails](ai-agent-usage-guide.md#hard-guardrails-read-first). Do not add `-P` to remove repeated paths: it also removes the line locator. A working direct `msr --repos` command does not prove that an alias dispatches to it. Check the [alias backend and scope](vscode-msr-user-guide.md#how-aliases-are-activated) separately.
 
 ## Reliability Fallbacks
 

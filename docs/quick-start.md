@@ -54,6 +54,8 @@ Use this decision table to start from the most practical entry point:
 | Dedup / diff / top distribution | `nin` | Native set operations and Pareto analysis |
 | Code search in VS Code with minimal setup | `gfind-xxx` aliases | Git-scoped, low-noise shortcuts |
 
+For automation, start with `msr -h brief` or `nin -h brief` in the terminal that will run your command. See the [Agent Usage Guide](ai-agent-usage-guide.md) for topic selection, compact source locations, and machine-readable results.
+
 ```bash
 # Search/replace first
 msr -rp . -f "\.cs$" -t "\bOldSymbol\b" -o "NewSymbol"
@@ -112,7 +114,7 @@ msr -rp . -f "\.cs$" -t "\bOldSymbol\b" -o "NewSymbol" -RK
 | `-c`   | Show command | Debug your command |
 | `-l`   | List files (with match count) | Get matching file paths |
 | `-j`   | Changes only | See what would change |
-| `-H N -J` | Stop after N matches | Fast existence check |
+| `-H N -J` | Request early stop after a positive head quota | Find an example quickly, not a complete scan |
 
 > ⚠️ **Note**: `-P` and `-I` have **different meanings** in msr vs nin. See [Parameter Semantic Differences](msr-nin-shared-reference.md#parameter-semantic-differences) for the full comparison.
 

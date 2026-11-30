@@ -147,19 +147,18 @@ msr and nin have **different** error handling behavior:
 
 | Use Case | Command Pattern | Why Safe |
 |----------|----------------|----------|
-| Existence check | `-H 1 -J` | Returns 0 or 1 only |
-| Threshold check (< 256) | Standard commands | Count < 256 = no truncation |
-| Threshold check (any count) | `--exit gt255-to-255` | Caps to 255, safe for `$? -gt 0` checks |
-| Exact large count | Parse stderr summary | Summary always shows exact count |
-| Cross-platform error check | Check for 255 (macOS) or -1 (Windows) | Handle both platforms |
+| Find an example quickly | `-H 1 -J` | Requests early stop; a hit is useful, but a miss alone is not proof of absence |
+| Exact count | `--report count` or a structured report | Use the intended metric, not the platform-limited process status |
+| Verify absence or coverage | Require a final structured report | Check `scanComplete`, `hadErrors`, and the input or Git target scope |
+| Export every result | Also check display/output limits | A complete scan can still hide rows |
 
 ### Cross-Platform Compatibility
 
-**For threshold checks**: use `--exit gt255-to-255` (or `gt127-to-127` for MinGW) to cap values instead of wrap-around. Capped values are safe for threshold comparisons.
+Apply thresholds to the exact count after verifying coverage. A cap prevents count wrap-around above that cap, but it does not distinguish an error from a positive count, validate inputs, or prove a complete scan.
 
-**For exact large counts**: parse the summary line instead of relying on return value. **Do not use `-M`** (which suppresses summary). The summary goes to **stderr** by default — capture from stderr, or use `-I` (nin) to redirect summary to stdout.
+For builds with structured reports, read the tool's `-h reports,jsonl,exit`. `--report json` changes the text-mode summary; `--output-format jsonl` emits typed events with a final summary. Do not mix the two. A missing final report is not an empty result. For older builds, check both streams and keep the summary when an exact count is needed.
 
-**Important**: Return value > 0 means matches/results found, NOT an error.
+For current text output, result rows go to stdout. The msr report also defaults to stdout and `-I` moves it to stderr; the nin report defaults to stderr and `-I` moves it to stdout. Verify `-h output` for the installed version. Neither a positive nor a zero status alone establishes success, failure, or completeness.
 
 ### Exit Code Control (`--exit` / `MSR_EXIT`)
 
@@ -173,10 +172,7 @@ Use the `--exit` parameter or `MSR_EXIT` environment variable for cross-platform
 
 > **Priority**: Command-line `--exit` parameter overrides `MSR_EXIT` environment variable. This allows setting a global default while overriding for specific commands.
 
-**Recommendation by platform:**
-- **macOS/Linux users**: Consider setting `MSR_EXIT=gt255-to-255` in shell profile (`.bashrc`/`.zshrc`) to avoid false negatives from count wrap-around
-- **Windows users**: Usually not needed — return values are already full 32-bit
-- **Cross-platform scripts**: Set `MSR_EXIT` at the start of the script for consistent behavior
+Set an exit mapping on the command that needs it instead of changing the agent's exit semantics globally. For reproducible machine commands on topic-capable builds, use `--ignore-env all` and specify the desired report or output format.
 
 ---
 

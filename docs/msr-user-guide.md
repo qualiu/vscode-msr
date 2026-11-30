@@ -512,39 +512,27 @@ msr -rp . -f "\.xml$" -b "^\s*<Connection>" -Q "^\s*</Connection>" -it "localhos
 msr -rp . -f "\.xml$" -b "^\s*<SQL>" -Q "^\s*</SQL>" -t "192\.168\.1\.100" -o "10.0.0.1" -RK
 ```
 
-> 📖 **More block matching examples**: See [Block Matching Across Industries](use-cases-and-comparisons.md#block-matching-across-industries) for real-world applications in Kubernetes, XML config, log analysis, and more.
+See [Structured Text and Config Surgery](use-cases-and-comparisons.md#4-structured-text-and-config-surgery) or run `msr -h blocks,multiline` for more examples.
 
 ### File List Input with `-w` (Precise Scope + Performance)
 
-The `-w` parameter reads a list of file or directory paths from a text file, independently of `-r`/`-p`. This enables several high-value patterns:
+The `-w` parameter reads a path list independently of `-r`/`-p`. For modern stdin syntax and lossless NUL-delimited paths, check `msr -h git,files`. Use the same path base for the producer and msr, and check producer errors independently.
 
 **1. Git-tracked files only (skip build artifacts and ignored files)**
 
 ```bash
-# Generate the list once, skip node_modules/bin/obj/etc automatically
-git ls-files > /tmp/tracked.txt
-msr -w /tmp/tracked.txt -t "\bTargetSymbol\b" --no-check
-
-# Equivalent vscode-msr alias (pre-configured):
-gfind-xxx  # uses git ls-files internally
+# Search current worktree content under tracked paths only.
+msr --repos . --git-ls-args "--no-others" -t "\bTargetSymbol\b" -H 20 -IC
 ```
 
-Without `-w`, `msr -rp .` may still include non-source content (for example build outputs) depending on your include/exclude filters. `--nd` helps prune directories, while `git ls-files` gives an exact tracked-file scope and is usually more stable for CI-style targeted checks.
+Without `--no-others`, native `--repos` includes untracked non-ignored candidates. For older binaries, use the installed path-list syntax or a `gfind-*` alias. Use `-rp .` only when filesystem traversal is the intended scope. See the [msr Agent Reference](msr-ai-agent-reference.md#git-scope) for Git inventory and validation details.
 
 **2. Incremental CI checks — only files changed in this PR/commit**
 
 ```bash
-# Only search files modified in the last commit
-git diff --name-only HEAD~1 > changed.txt
-msr -w changed.txt -t "TODO|FIXME|System\.exit" --no-check
-
-# Only search files changed vs master branch
-git diff --name-only master > changed.txt
-msr -w changed.txt -f "\.java$" -t "\bDeprecatedSymbol\b" --no-check
-
-# Practical: check code style only on changed files (avoid full-repo scan in CI)
-git diff --name-only HEAD~1 | msr -t "\.(cs|java|ts)$" -PIC > scope.txt
-msr -w scope.txt -S -t "(\r?\n){3,}" -H 0 --no-check && echo "Blank line check passed"
+# From the repo root, search current contents of non-deleted paths changed by HEAD.
+git diff 'HEAD~1..HEAD' --name-only -z --diff-filter=ACMRTUXB |
+  msr -w stdin --path-list-format nul -f '\.(java|ts)$' -t 'TODO|FIXME' -H 20 -IC
 ```
 
 **3. File list caching — avoid repeated directory traversal on a huge codebase**
@@ -859,23 +847,16 @@ msr returns useful values for scripts:
 > **Note**: The -1 error code is truncated by shells to 8 bits (255) or 7 bits (127 on some MinGW). The exact value depends on your shell environment.
 
 ```bash
-# Check if pattern found (shell)
-msr -p file.txt -t "\berror\b" -l > /dev/null && echo "Found errors"
+# Request one example; the scan can stop early.
+msr -p file.txt -t '\berror\b' -H 1 -J -IC
 
-# Check return value (batch)
-msr -p file.txt -t "\berror\b" -l > nul
-if %ERRORLEVEL% GTR 0 (echo Found %ERRORLEVEL% matches)
-
-# Use -H 0 to get count without any output (return value = match count)
-msr -p file.txt -t "\berror\b" -H 0 && echo "Match count: %ERRORLEVEL%"
-
-# Use -H 1 -J for pure existence check (stops at first match, fastest)
-msr -p file.txt -t "\berror\b" -H 1 -J && echo "Pattern found"
+# Hide result rows and request the exact logical count on topic-capable builds.
+msr -p file.txt -t '\berror\b' -H 0 --report count -IC
 ```
 
 ### Cross-Platform Exit Code Behavior
 
-On non-Windows platforms (Linux/macOS/Cygwin/MinGW), shell exit codes are truncated to 8-bit (max 255) or 7-bit (max 127), which can cause match counts to wrap to 0. Use `-H 1 -J` (existence check, always safe) or `--exit gt255-to-255` to cap values for threshold checks.
+Platform-limited statuses can wrap. A nonzero status is normal for matches, so ordinary shell `&&` is not a match test. See `msr -h exit,reports` for mapping and exact-count options. For a completeness-sensitive gate, inspect the final structured report and the input scope as well.
 
 > 📖 **Full details**: See [Return Value Cross-Platform Behavior](msr-nin-shared-reference.md#return-value-cross-platform-behavior) for the complete truncation table, safe patterns, `--exit` control syntax, and exact count strategies.
 

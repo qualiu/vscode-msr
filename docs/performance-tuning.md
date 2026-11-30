@@ -310,6 +310,8 @@ rg (12.66s) > find (14.22s) > gfind (16.15s) >> grep (22.69s)
 
 ### gfind-xxx vs find-xxx: Cached vs Traversal
 
+These measurements compare the legacy cached-list backend with filesystem traversal, not the native `--repos` preview. Choose scope first; see the [alias guide](vscode-msr-user-guide.md#how-aliases-are-activated) for backend selection.
+
 | Platform | Scenario             | gfind (cached) | find (traversal) | Faster               |
 | -------- | -------------------- | -------------: | ----------------: | -------------------- |
 | macOS    | Full scan ref        | 7.36s          | 8.24s             | gfind 12% faster     |
@@ -364,18 +366,11 @@ All benchmark numbers use **line-based counting** for consistency.
 
 | Tool               | ExitCode Meaning                                                |
 | ------------------ | --------------------------------------------------------------- |
-| **msr** (gfind/find) | **Matched line count** (e.g., 108 = found 108 matching lines) |
+| **msr** (gfind/find) | Usually a result count on successful completion; the metric depends on the mode |
 | **rg**             | 0 = match found, 1 = no match                                  |
 | **grep**           | 0 = match found, 1 = no match                                  |
 
-msr's ExitCode enables quantitative scripting:
-
-```bash
-msr -p app.log -x "ERROR" -H 0
-if ($LASTEXITCODE -gt 100) { Send-Alert "Too many errors: $LASTEXITCODE" }
-```
-
-> ⚠️ **Cross-platform caveat**: On non-Windows platforms, exit codes are truncated (max 255 or 127), which can cause counts to wrap to 0. See [Return Value Cross-Platform Behavior](msr-nin-shared-reference.md#return-value-cross-platform-behavior) for safe patterns and `--exit` capping.
+Do not use the process status as a threshold metric. Use a structured report to obtain the exact count and verify coverage; see [Exact Counts and Completeness](msr-nin-shared-reference.md#safe-patterns-for-all-platforms).
 
 ---
 

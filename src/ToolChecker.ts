@@ -28,7 +28,6 @@ const DefaultNameSuffix = IsWindows ? (Is64BitOS ? '.exe' : '-Win32.exe')
 // command-line args are not truncated by a non-UTF-8 ANSI code page. The patch changes the file checksum,
 // so treat these as equivalent-to-latest to avoid false "new version" prompts. Re-derive after any official
 // build bump (patched hash = patched stock binary), then append the new value here.
-// The patch is produced by: https://github.com/qualiu/msrTools/blob/master/common/Repair-MsrNinUtf8ArgsOnWindowsNonUtf8Acp.ps1
 const KnownExtraUpToDateExeMd5 = new Map<string, Set<string>>([
   ['msr', new Set<string>(['15dad8157ffd6d6bb3c5d4d02769045e'])],
   ['nin', new Set<string>(['547258a52990886c8bcd0654baec59cc'])],

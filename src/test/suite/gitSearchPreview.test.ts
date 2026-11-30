@@ -60,7 +60,9 @@ exit "$result"
                     const result = run(shell, ['-x', '示例 ; $HOME', '-f', 'foo|bar'], true, '', code);
                     assert.strictEqual(result.status, Number(code), result.stderr);
                     assert.ok(result.stdout.includes(`preview:${repo}\n`));
-                    assert.ok(result.stdout.includes('<--git-ls-args>\n<--no-others>\n<-P>\n'));
+                    assert.ok(result.stdout.includes('<--git-ls-args>\n<--no-others>\n'));
+                    assert.ok(result.stdout.includes('<--group-by>\n<file>\n'));
+                    assert.ok(!result.stdout.includes('<-P>'));
                     assert.ok(!result.stdout.includes('<--np>'));
                     assert.ok(result.stdout.includes('<-x>\n<示例 ; $HOME>\n<-f>\n<foo|bar>\n'));
                     assert.ok(result.stdout.endsWith(`cwd:${nested}\n`));
@@ -68,6 +70,9 @@ exit "$result"
                 const whitespaceOnly = run(shell, ['-x', 'sample'], true, ' \t ');
                 assert.strictEqual(whitespaceOnly.status, 0, whitespaceOnly.stderr);
                 assert.ok(whitespaceOnly.stdout.startsWith(`preview:${repo}\n`));
+                const explicitPathSuppression = run(shell, ['-x', 'sample', '-P'], true);
+                assert.strictEqual(explicitPathSuppression.status, 0, explicitPathSuppression.stderr);
+                assert.ok(explicitPathSuppression.stdout.includes('<-x>\n<sample>\n<-P>\n'));
                 for (const result of [run(shell, ['-l'], true), run(shell, ['-x', 'sample'], false), run(shell, ['-x', 'sample'], true, '--recurse-submodules')]) {
                     assert.strictEqual(result.status, 7, result.stderr);
                     assert.ok(result.stdout.startsWith('legacy:<-w>\n'));

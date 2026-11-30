@@ -32,7 +32,7 @@ export function withGitSearchPreview(legacy: string, repoRoot: string, msr: stri
   done
   "$query"
 ); then
-  (cd -- ${root} && ${executable} --repos . --git-ls-args "--no-others" -P -k 4096 --group-by none --report full --row-snippet none --skip-binary=false --parallel none${extraArgs} "$@")
+  (cd -- ${root} && ${executable} --repos . --git-ls-args "--no-others" -k 4096 --group-by file --report full --row-snippet none --skip-binary=false --parallel none${extraArgs} "$@")
   ${standalone ? 'exit' : 'return'} $?
 fi
 `;

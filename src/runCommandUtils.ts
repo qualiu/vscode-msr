@@ -4,10 +4,12 @@ import { getPostInitCommands } from './configUtils';
 import { DefaultRepoFolderName, IsMacOS, IsWindows, RunCmdTerminalName, getDefaultRepoFolderByActiveFile, isNullOrEmpty } from './constants';
 import { TerminalType } from './enums';
 import { ShellPath, UsePowershell, enableColorAndHideCommandLine, outputDebugByTime } from "./outputUtils";
+import { getActivePreviewTools, quotePosixArgument } from './previewTools';
 import { DefaultTerminalType, IsLinuxTerminalOnWindows, IsWindowsTerminalOnWindows, getTipFileDisplayPath, getTipFileStoragePath, isLinuxTerminalOnWindows, isWindowsTerminalOnWindows } from './terminalUtils';
 import { quotePaths } from './utils';
 import os = require('os');
 import fs = require('fs');
+import path = require('path');
 
 const ClearCmd = IsWindows && !UsePowershell ? 'cls' : "clear";
 
@@ -107,6 +109,10 @@ function checkInitRunCommandTerminal(): vscode.Terminal {
 
 export function runCommandInTerminal(command: string, showTerminal = false, clearAtFirst = false, isLinuxOnWindows = IsLinuxTerminalOnWindows) {
   command = enableColorAndHideCommandLine(command);
+  const preview = getActivePreviewTools();
+  if (preview && /^(msr|gfind-[\w-]+)\s/.test(command)) {
+    command = `(export PATH=${quotePosixArgument(path.dirname(preview.msr))}:"$PATH"; ${command})`;
+  }
   sendCommandToTerminal(command, checkInitRunCommandTerminal(), showTerminal, clearAtFirst, isLinuxOnWindows);
 }
 

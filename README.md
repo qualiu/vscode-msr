@@ -12,6 +12,10 @@
   - [**Code mining**](#code-mining-without-or-with-little-knowledge): ramp up on unfamiliar codebases with fuzzy search, filters, and statistics.
 - **AI Agent friendly** — single-command search with 5-dimension AND filtering, return value = match count.
   - Auto git-scoped `gfind-*` aliases. See [AI Agent Usage Guide](docs/ai-agent-usage-guide.md).
+
+### Preview toolchain
+
+On Apple Silicon with Bash or Zsh and Git, set `msr.previewToolchain` to `true` in User Settings and reload the window. The extension verifies both pinned tools as a pair before using them. It keeps the pair in extension storage without replacing tools on your `PATH`. If verification fails or the platform is unsupported, the extension uses the stable tools. To return to the stable channel, set the option to `false` and reload.
 - **Lightweight** — 2-3 MB storage, 1-5 MB memory. No cache, no server, no network.
 
 **Note**: [**Temp-toggle**](#get-the-best-combined-power) or [**change settings**](#disable-finding-definition-and-references-for-specific-file-types) for languages disabled by default.

@@ -10,7 +10,8 @@ import { asyncCheckAndDumpAliasToFiles, CookAliasArgs, cookCmdShortcutsOrFile } 
 import { DefaultRepoFolder, FileExtensionToMappedExtensionMap, MappedExtToCodeFilePatternMap, MyConfig, WorkspaceToGitIgnoreMap, getConfig, getExtraSearchPaths, getGitIgnore, printConfigInfo } from './dynamicConfig';
 import { FindCommandType, FindType, ForceFindType, TerminalType } from './enums';
 import { GitIgnore } from './gitUtils';
-import { clearOutputChannelByTimes, outputDebugByTime, outputInfoByDebugModeByTime, outputInfoQuietByTime } from './outputUtils';
+import { clearOutputChannelByTimes, outputDebugByTime, outputInfoByDebugModeByTime, outputInfoQuietByTime, outputKeyInfoByTime, outputWarnByTime, ShellPath } from './outputUtils';
+import { activatePreviewTools, isPreviewPlatformEnabled, PreviewDistribution } from './previewTools';
 import { Ranker } from './ranker';
 import { disposeTerminal, getRunCmdTerminalWithInfo, sendCommandToTerminal } from './runCommandUtils';
 import { SearchChecker } from './searchChecker';
@@ -24,10 +25,6 @@ import os = require('os');
 
 outputDebugByTime('Start loading extension and initialize ...');
 
-// avoid prompting 'cmd.exe exit error'
-RunCommandChecker.checkToolAndInitRunCmdTerminal();
-updateGitIgnoreUsage();
-
 let RestoredEnvAliasTerminalMap = new Map<vscode.Terminal, boolean>();
 
 // Track terminals that existed before onDidOpenTerminal listener was registered
@@ -38,12 +35,26 @@ let IsExtensionActivated = false;
 
 // this method is called when your extension is activated
 // your extension is activated the very first time the command is executed
-export function activate(context: vscode.ExtensionContext) {
+export async function activate(context: vscode.ExtensionContext) {
 	// Use the console to output diagnostic information (outputLog) and errors (console.error)
 	// This line of code will only be executed once when your extension is activated
 
 	// Save extension context for global state access (used by aliasHashUtils)
 	setExtensionContext(context);
+	if (vscode.workspace.getConfiguration('msr').get<boolean>('previewToolchain')) {
+		if (isPreviewPlatformEnabled() && /^(bash|zsh)$/.test(path.basename(ShellPath || process.env.SHELL || ''))) {
+			try {
+				await activatePreviewTools(context.globalStoragePath);
+				outputKeyInfoByTime(`Activated the verified msr/nin preview: ${PreviewDistribution}`);
+			} catch (error) {
+				outputWarnByTime(`Cannot activate the msr/nin preview; using the stable tools: ${error instanceof Error ? error.message : String(error)}`);
+			}
+		} else {
+			outputWarnByTime('The msr/nin preview requires Apple Silicon and a Bash or Zsh terminal; using the stable tools.');
+		}
+	}
+	RunCommandChecker.checkToolAndInitRunCmdTerminal();
+	updateGitIgnoreUsage();
 
 	// The command has been defined in the package.json file
 	// Now provide the implementation of the command with registerCommand

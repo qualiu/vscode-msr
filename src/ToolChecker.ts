@@ -5,6 +5,7 @@ import { FileExtensionToMappedExtensionMap, getConfig } from "./dynamicConfig";
 import { TerminalType } from "./enums";
 import { createDirectory, isDirectory, isFileExists } from "./fileUtils";
 import { DefaultMessageLevel, MessageLevel, checkIfSupported, outputDebugByTime, outputErrorByTime, outputInfoByDebugMode, outputInfoByDebugModeByTime, outputInfoByTime, outputInfoQuietByTime, outputKeyInfo, outputKeyInfoByTime, outputWarnByTime, updateOutputChannel } from "./outputUtils";
+import { getActivePreviewTools, quotePosixArgument } from './previewTools';
 import { getRunCmdTerminal, runRawCommandInTerminal } from "./runCommandUtils";
 import { DefaultTerminalType, IsLinuxTerminalOnWindows, IsWindowsTerminalOnWindows, checkAddFolderToPath, getCmdAliasSaveFolder, getHomeFolderForLinuxTerminalOnWindows, getTerminalShellExePath, getTipFileDisplayPath, isBashTerminalType, isLinuxTerminalOnWindows, isTerminalUsingWindowsUtils, isToolExistsInPath, isWindowsTerminalOnWindows, toCygwinPath, toTerminalPath } from "./terminalUtils";
 import { SourceHomeUrlArray, getDownloadUrl, getFileMd5, getHomeUrl, getSetToolEnvCommand, updateToolNameToPathMap } from "./toolSource";
@@ -146,6 +147,11 @@ export class ToolChecker {
   }
 
   public checkAndDownloadTool(pureExeName: string): [boolean, string] {
+    const preview = getActivePreviewTools();
+    if (preview && (pureExeName === 'msr' || pureExeName === 'nin')) {
+      this.updateHelpText(pureExeName, preview[pureExeName]);
+      return [true, preview[pureExeName]];
+    }
     const [isExisted, exePath] = isToolExistsInPath(pureExeName, this.terminalType);
     const exeName = this.getSourceExeName(pureExeName);
     outputDebugByTime((isExisted ? 'Found ' + exeName + ' = ' + exePath : 'Not found ' + exeName + ', will download it.'));
@@ -159,8 +165,9 @@ export class ToolChecker {
   }
 
   private updateHelpText(pureExeName: string, exePath: string) {
+    const helpText = ChildProcess.spawnSync(exePath, ['-h', '-C'], { encoding: 'utf8', timeout: 5000, windowsHide: true }).stdout || '';
     if (pureExeName === 'msr') {
-      MsrHelpText = runCommandGetOutput(exePath + ' -h -C');
+      MsrHelpText = helpText;
       IsForwardingSlashSupportedOnWindows = MsrHelpText.includes(CheckForwardingSlashSupportOnWindowsText);
       IsTimeoutSupported = isArgSupported('--timeout', 'msr');
       IsOutputColumnSupported = MsrHelpText.includes('--out-index');
@@ -170,7 +177,7 @@ export class ToolChecker {
       KeepColorArg = isArgSupported('--keep-color', 'msr') ? '--keep-color' : '';
       IsUniformSlashSupported = isArgSupported('--unix-slash', 'msr');
     } else {
-      NinHelpText = runCommandGetOutput(exePath + ' -h -C');
+      NinHelpText = helpText;
     }
   }
 
@@ -250,6 +257,10 @@ export class ToolChecker {
   }
 
   public toRunnableToolPath(commandLine: string) {
+    const preview = getActivePreviewTools();
+    if (preview && this.MsrExePath === preview.msr) {
+      return commandLine.replace(/^msr(?=\s)/, () => quotePosixArgument(preview.msr));
+    }
     const TmpMsrExePath = this.getTempSaveExePath('msr');
     if (this.MsrExePath === TmpMsrExePath) {
       return quotePaths(TmpMsrExePath) + commandLine.replace(/^msr\s+/, ' ');
@@ -284,6 +295,14 @@ export class ToolChecker {
   // Always check tool exists if not exists in previous check, avoid need reloading.
   public checkSearchToolExists(forceCheck: boolean = false): boolean {
     if (this.IsToolExists && !forceCheck) {
+      return true;
+    }
+
+    const preview = getActivePreviewTools();
+    if (preview) {
+      this.MsrExePath = preview.msr;
+      this.updateHelpText('msr', preview.msr);
+      this.IsToolExists = true;
       return true;
     }
 

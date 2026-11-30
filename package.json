@@ -1993,6 +1993,12 @@
 					"type": "string",
 					"default": "https://raw.githubusercontent.com/qualiu/msr/master/tools/"
 				},
+				"msr.previewToolchain": {
+					"description": "Opt in to the verified msr/nin preview on Apple Silicon with Bash or Zsh. Reload the window after changing this setting.",
+					"type": "boolean",
+					"scope": "machine",
+					"default": false
+				},
 				"msr.refreshTmpGitFileListDuration": {
 					"description": "Time duration to refresh tmp-git-list-file (only refresh when running gfind-xxx commands). Value like: 1day, 3hours, 5minutes, 7seconds. It's not useful for most projects - it's very fast (less than 1s) to run git command `git ls-files`. Here just a config to avoid frequent writing tmp file.",
 					"type": "string",

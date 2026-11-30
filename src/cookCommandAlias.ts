@@ -211,7 +211,7 @@ function getShellExeAndTerminalType(terminal: vscode.Terminal | undefined, isNew
   }
 }
 
-function duplicateSearchFileCmdAlias(_repoFolder: string, terminalType: TerminalType, cmdAliasMap: Map<string, string>, isForProjectCmdAlias: boolean, writeToEachFile: boolean) {
+export function duplicateSearchFileCmdAlias(_repoFolder: string, terminalType: TerminalType, cmdAliasMap: Map<string, string>, isForProjectCmdAlias: boolean, writeToEachFile: boolean) {
   // Duplicate find-xxx to gfind-xxx (use "git ls-file" + find-xxx), except find-nd / find-ndp
   const isWindowsTerminal = isWindowsTerminalOnWindows(terminalType);
   const powerShellCmdHead = getPowerShellName(terminalType, HasPwshExeOnWindows) + ' -Command';
@@ -295,8 +295,7 @@ function duplicateSearchFileCmdAlias(_repoFolder: string, terminalType: Terminal
           // NOTE: Must save msr exit code before popd, then return it to preserve msr return value
           if (/\bfunction\s+\w+/m.test(gitFindBody) || /=\s*['"]\s*function\b/.test(gitFindBody)) {
             // Insert INSIDE the function body after the opening brace
-            // Add pushd/popd wrapper: pushd "$MSR_REPO_ROOT" && ... ; local msrExit=$?; popd; return $msrExit
-            gitFindBody = gitFindBody.replace(/(function\s+\w+[\s\S]*?\{\s*)/, `$1${updateRepoPathsCall}pushd ${gitRootEnvRef} >/dev/null && `);
+            gitFindBody = gitFindBody.replace(/(function\s+\w+[\s\S]*?\{\s*)/, `$1${updateRepoPathsCall}pushd ${gitRootEnvRef} >/dev/null || return $?; `);
             // Add exit code save before popd, and return it after popd
             // NOTE: In single-quoted alias, $? should NOT be escaped (no backslash needed)
             gitFindBody = gitFindBody.replace(/(\s*\}\s*;\s*\w+)/, ` ; local msrExit=$?; popd >/dev/null; return $msrExit$1`);
@@ -311,7 +310,7 @@ function duplicateSearchFileCmdAlias(_repoFolder: string, terminalType: Terminal
             const aliasMatch = gitFindBody.match(/^(alias\s+\S+=)(['"])(.+)\2$/);
             if (aliasMatch) {
               const innerBody = aliasMatch[3]; // the body inside quotes, already has "${@}"
-              const wrappedBody = `${updateRepoPathsCall}pushd ${gitRootEnvRef} >/dev/null && ${innerBody} ; local msrExit=$?; popd >/dev/null; return $msrExit`;
+              const wrappedBody = `${updateRepoPathsCall}pushd ${gitRootEnvRef} >/dev/null || return $?; ${innerBody} ; local msrExit=$?; popd >/dev/null; return $msrExit`;
               // useFunction=true for function wrapping, addTailArgs=false since innerBody already has "${@}",
               // hideCmdAddColor=false since body was already processed
               gitFindBody = getCommandAliasText(gitFindName, wrappedBody, true, terminalType, writeToEachFile, false, false, false);
@@ -331,8 +330,7 @@ function duplicateSearchFileCmdAlias(_repoFolder: string, terminalType: Terminal
             const escapedBody = gitFindBody.replace(/&/g, '^&');
             gitFindBody = `${updateRepoPathsCall}cmd /v:on /c pushd ${gitRootEnvRef} ^&^& ${escapedBody}`;
           } else {
-            // Linux bash script: pushd "$MSR_REPO_ROOT" && ... ; msrExit=$?; popd; exit $msrExit
-            gitFindBody = updateRepoPathsCall + `pushd ${gitRootEnvRef} >/dev/null && ${gitFindBody} ; msrExit=$?; popd >/dev/null; exit $msrExit`;
+            gitFindBody = updateRepoPathsCall + `pushd ${gitRootEnvRef} >/dev/null || exit $?; ${gitFindBody} ; msrExit=$?; popd >/dev/null; exit $msrExit`;
           }
         }
       }

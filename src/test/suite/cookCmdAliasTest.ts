@@ -5,7 +5,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { replaceForLoopVariableForWindowsScript, escapePercentForWindowsScript } from '../../commonAlias';
 import { hasSpecificDefinitionConfig, shouldGenerateDefinitionAlias } from '../../configUtils';
-import { getCommandAliasMap } from '../../cookCommandAlias';
+import { duplicateSearchFileCmdAlias, getCommandAliasMap } from '../../cookCommandAlias';
 import { TerminalType } from '../../enums';
 
 // Tail args: $* or $@ or ${@} or "${@}"
@@ -143,6 +143,24 @@ export function testLinuxGeneralCmdAlias() {
   assert.ok(alias.startsWith('alias find-spring-ref='));
   assert.ok(alias.includes('$1'));
   assert.ok(alias.includes('${@:2}'));
+
+  if (process.platform !== 'win32') {
+    const searchAliases = new Map([['find-file', map.get('find-file') || '']]);
+    duplicateSearchFileCmdAlias('', TerminalType.LinuxBash, searchAliases, false, false);
+    const body = searchAliases.get('gfind-file') || '';
+    assert.ok(body.startsWith('alias gfind-file='));
+    const probe = [
+      'shopt -s expand_aliases',
+      'function source() { return 73; }',
+      'function popd() { echo unexpected-popd >&2; }',
+      'function msr() { echo unexpected-search >&2; }',
+      body,
+      'gfind-file -x sample',
+    ].join('\n');
+    const result = spawnSync('/bin/bash', ['-c', probe], { encoding: 'utf8' });
+    assert.strictEqual(result.status, 73, result.stderr);
+    assert.strictEqual(result.stderr, '');
+  }
 }
 
 export function testLinuxGeneralCmdAliasScript() {

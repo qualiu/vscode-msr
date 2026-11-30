@@ -2098,6 +2098,7 @@
 		"watch": "tsc -watch -p ./",
 		"pretest": "npm run compile",
 		"test": "node ./out/test/runTest.js",
+		"test:tool-updates": "npm run compile && mocha --ui tdd out/test/suite/toolUpdateCheck.test.js",
 		"package": "vsce package --allow-star-activation"
 	},
 	"devDependencies": {

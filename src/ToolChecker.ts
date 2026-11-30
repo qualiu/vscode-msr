@@ -4,15 +4,15 @@ import { CookAliasArgs, cookCmdShortcutsOrFile } from "./cookCommandAlias";
 import { FileExtensionToMappedExtensionMap, getConfig } from "./dynamicConfig";
 import { TerminalType } from "./enums";
 import { createDirectory, isDirectory, isFileExists } from "./fileUtils";
-import { DefaultMessageLevel, MessageLevel, checkIfSupported, outputDebugByTime, outputErrorByTime, outputInfoByDebugMode, outputInfoByDebugModeByTime, outputInfoByTime, outputInfoQuietByTime, outputKeyInfo, outputKeyInfoByTime, outputWarnByTime, updateOutputChannel } from "./outputUtils";
+import { DefaultMessageLevel, MessageLevel, checkIfSupported, outputDebugByTime, outputErrorByTime, outputInfoByDebugModeByTime, outputInfoByTime, outputInfoQuietByTime, outputKeyInfo, outputKeyInfoByTime, outputWarnByTime, updateOutputChannel } from "./outputUtils";
 import { getActivePreviewTools, quotePosixArgument } from './previewTools';
 import { getRunCmdTerminal, runRawCommandInTerminal } from "./runCommandUtils";
 import { DefaultTerminalType, IsLinuxTerminalOnWindows, IsWindowsTerminalOnWindows, checkAddFolderToPath, getCmdAliasSaveFolder, getHomeFolderForLinuxTerminalOnWindows, getTerminalShellExePath, getTipFileDisplayPath, isBashTerminalType, isLinuxTerminalOnWindows, isTerminalUsingWindowsUtils, isToolExistsInPath, isWindowsTerminalOnWindows, toCygwinPath, toTerminalPath } from "./terminalUtils";
 import { SourceHomeUrlArray, getDownloadUrl, getFileMd5, getHomeUrl, getSetToolEnvCommand, updateToolNameToPathMap } from "./toolSource";
-import { PathEnvName, getElapsedSecondsToNow, isWeeklyCheckTime, quotePaths, runCommandGetOutput } from "./utils";
+import { checkToolUpdates } from './toolUpdateCheck';
+import { PathEnvName, getElapsedSecondsToNow, getErrorMessage, quotePaths, runCommandGetOutput } from "./utils";
 import path = require('path');
 import fs = require('fs');
-import https = require('https');
 import ChildProcess = require('child_process');
 
 const TipUrl = "https://marketplace.visualstudio.com/items?itemName=qualiu.vscode-msr";
@@ -134,7 +134,6 @@ export class ToolChecker {
   public MsrExePath: string = '';
   private terminalType: TerminalType;
   private autoDownload: boolean;
-  private MatchExeMd5Regex: RegExp = /to-load/;
   private isTerminalOfWindows: boolean;
   private hasDownloaded: boolean = false;
 
@@ -142,8 +141,6 @@ export class ToolChecker {
     this.terminalType = terminalType;
     this.autoDownload = autoDownload;
     this.isTerminalOfWindows = isWindowsTerminalOnWindows(this.terminalType);
-    this.MatchExeMd5Regex = new RegExp('^(\\S+)\\s+(\\w+)'
-      + getToolNameTail(this.terminalType) + '\\s*$', 'm');
   }
 
   public checkAndDownloadTool(pureExeName: string): [boolean, string] {
@@ -332,7 +329,7 @@ export class ToolChecker {
       if (this.hasDownloaded) {
         cookCmdShortcutsOrFile({ FilePath: getActiveFilePath(), ForProject: true, Terminal: getRunCmdTerminal(), IsNewlyCreated: true } as CookAliasArgs);
       }
-      this.checkToolNewVersion();
+      void this.checkToolNewVersion();
     }
 
     return this.IsToolExists;
@@ -444,86 +441,52 @@ export class ToolChecker {
     }
   }
 
-  private checkToolNewVersion(tryUrlIndex: number = 0) {
-    if (tryUrlIndex >= SourceHomeUrlArray.length) {
-      return;
-    }
-
-    if (isNullOrEmpty(this.MsrExePath)) {
-      return;
-    }
-
-    if (!IsDebugMode && !isWeeklyCheckTime()) {
-      return;
-    }
-
+  private async checkToolNewVersion() {
     const trackCheckBeginTime = new Date();
-    const checker = this;
-    const sourceMd5FileUrl = getDownloadUrl('md5.txt', tryUrlIndex + GoodSourceUrlIndex);
-    outputInfoByDebugMode(`Checking version with: ${sourceMd5FileUrl}`);
-    const request = https.get(sourceMd5FileUrl, function (response) {
-      response.on('data', function (data) {
-        if (data) {
-          const sourceMd5Lines = data.toString();
-          if (!isNullOrEmpty(sourceMd5Lines) && /^\w+\s+(msr|nin)/i.test(sourceMd5Lines)) {
-            GoodSourceUrlIndex = tryUrlIndex % SourceHomeUrlArray.length;
-            checker.compareToolVersions(sourceMd5Lines, sourceMd5FileUrl, trackCheckBeginTime);
-          } else if (tryUrlIndex < SourceHomeUrlArray.length) {
-            checker.checkToolNewVersion(tryUrlIndex + 1);
+    const installedPaths = new Map<string, string>();
+    try {
+      const result = await checkToolUpdates({
+        now: trackCheckBeginTime,
+        force: IsDebugMode,
+        sources: SourceHomeUrlArray.map((_, index) => getDownloadUrl('md5.txt', index)),
+        firstSource: GoodSourceUrlIndex,
+        getInstalledTools: () => {
+          if (!this.MsrExePath) {
+            return [];
           }
-        }
+          const [hasNin, ninExePath] = isToolExistsInPath('nin', this.terminalType);
+          const binaries = [['msr', this.MsrExePath], ...(hasNin ? [['nin', ninExePath]] : [])];
+          return binaries.map(([tool, exePath]) => {
+            const name = this.getSourceExeName(tool);
+            installedPaths.set(name, exePath);
+            return { name, md5: getFileMd5(exePath), equivalentMd5: IsWindows ? KnownExtraUpToDateExeMd5.get(tool) : undefined };
+          });
+        },
+        onSourceError: (url, error) => outputDebugByTime(`Failed to read source MD5 from ${url}: ${getErrorMessage(error)}`),
       });
-    });
-    request.end();
-    request.on('error', (err) => {
-      outputDebugByTime('Failed to read source md5 from ' + sourceMd5FileUrl + '. Cost ' + getElapsedSecondsToNow(trackCheckBeginTime) + ' seconds. Error: ' + err.message);
-      if (tryUrlIndex < SourceHomeUrlArray.length) {
-        this.checkToolNewVersion(tryUrlIndex + 1);
+      if (!result) {
+        return;
       }
-    });
+      GoodSourceUrlIndex = result.index;
+      this.reportToolUpdates(result.tools, result.source, installedPaths);
+      outputInfoByDebugModeByTime('Finished to check tool versions. Cost ' + getElapsedSecondsToNow(trackCheckBeginTime) + ' seconds.');
+    } catch (error) {
+      outputWarnByTime(`Could not check installed tool versions: ${getErrorMessage(error)}`);
+    }
   }
 
-  private compareToolVersions(allMd5Text: string, sourceMd5FileUrl: string, trackCheckBeginTime: Date) {
-    const [hasNin, ninExePath] = isToolExistsInPath('nin', this.terminalType);
-    const currentMsrMd5 = getFileMd5(this.MsrExePath);
-    let currentExeNameToMd5Map = new Map<string, string>().set('msr', currentMsrMd5);
-    let exeName64bitToPathMap = new Map<string, string>().set('msr', this.MsrExePath);
-    if (hasNin) {
-      currentExeNameToMd5Map.set('nin', getFileMd5(ninExePath));
-      exeName64bitToPathMap.set('nin', ninExePath);
-    }
-
-    let oldExeNames = new Set<string>();
-    let foundCount = 0;
-    while (foundCount < currentExeNameToMd5Map.size) {
-      const matchInfo = this.MatchExeMd5Regex.exec(allMd5Text);
-      if (!matchInfo) {
-        outputWarnByTime('Not match source MD5 text with Regex: "' + this.MatchExeMd5Regex.source + '" , remained text = ' + allMd5Text);
-        break;
-      }
-
-      foundCount++;
-      allMd5Text = allMd5Text.substring(matchInfo.index + matchInfo[0].length);
-      const latestMd5 = matchInfo[1];
-      const pureExeName = matchInfo[2];
-      const sourceExeName = this.getSourceExeName(pureExeName);
-      const currentMd5 = currentExeNameToMd5Map.get(pureExeName) || '';
-
-      if (isNullOrEmpty(currentMd5)) { // Skip other EXEs in source URL.
-        continue;
-      }
-
-      const acceptedAsLatest = currentMd5.toLowerCase() === latestMd5.toLowerCase()
-        || (IsWindows && (KnownExtraUpToDateExeMd5.get(pureExeName)?.has(currentMd5.toLowerCase()) ?? false));
-      if (!acceptedAsLatest) {
-        oldExeNames.add(sourceExeName);
-        outputKeyInfoByTime('Found new version of ' + sourceExeName + ' which md5 = ' + latestMd5 + ' , source-info = ' + sourceMd5FileUrl);
-        outputKeyInfoByTime('Current ' + sourceExeName + ' md5 = ' + currentMd5 + ' , path = ' + exeName64bitToPathMap.get(pureExeName));
+  private reportToolUpdates(tools: readonly { name: string; current: string; latest: string; outdated: boolean }[], sourceMd5FileUrl: string, installedPaths: ReadonlyMap<string, string>) {
+    const oldExeNames = new Set<string>();
+    for (const { name, current, latest, outdated } of tools) {
+      const exePath = installedPaths.get(name);
+      if (outdated) {
+        oldExeNames.add(name);
+        outputKeyInfoByTime(`Found new version of ${name} which md5 = ${latest} , source-info = ${sourceMd5FileUrl}`);
+        outputKeyInfoByTime(`Current ${name} md5 = ${current} , path = ${exePath}`);
       } else {
-        outputInfoQuietByTime('Great! Your ' + sourceExeName + ' is latest! md5 = ' + latestMd5 + ' , exe = ' + exeName64bitToPathMap.get(pureExeName) + ' , sourceMD5 = ' + sourceMd5FileUrl);
+        outputInfoQuietByTime(`Great! Your ${name} is latest! md5 = ${latest} , exe = ${exePath} , sourceMD5 = ${sourceMd5FileUrl}`);
       }
     }
-
     const canAutoUpdateTool = getConfig().AutoUpdateSearchTool;
     if (oldExeNames.size > 0) {
       if (!canAutoUpdateTool) {
@@ -531,7 +494,7 @@ export class ToolChecker {
       }
       oldExeNames.forEach(exeName => {
         const pureExeName = exeName.replace(/^(\w+).*/, '$1');
-        let currentExeSavePath = exeName64bitToPathMap.get(pureExeName) || '';
+        let currentExeSavePath = installedPaths.get(exeName) || '';
         if (TerminalType.CygwinBash === this.terminalType) {
           currentExeSavePath = toCygwinPath(currentExeSavePath);
         }
@@ -557,7 +520,6 @@ export class ToolChecker {
       });
     }
 
-    outputInfoByDebugModeByTime('Finished to check tool versions. Cost ' + getElapsedSecondsToNow(trackCheckBeginTime) + ' seconds.');
   }
 }
 

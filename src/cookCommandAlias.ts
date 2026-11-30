@@ -581,6 +581,9 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
   const initLinuxTerminalCommands = getLinuxInitCommandLines(terminalType, bashConfigFile);
   const aliasHeadText = getSkipJunkPathEnvCommand(terminalType, repoFolder, args.ForProject, generalScriptFilesFolder);
   const newLine = isWindowsTerminal ? "\r\n" : "\n";
+  const projectHeaderOnly = args.ForProject && !args.WriteToEachFile && isRunCmdTerminal && !args.GitCheckFailed;
+  const preview = args.ForProject && !isWindowsTerminal && terminalType === TerminalType.LinuxBash &&
+    repoFolder && !GitListFileRecursiveArg(repoFolderName).trim() ? getActivePreviewTools() : undefined;
   let allCmdAliasText = getBashFileHeader(isWindowsTerminal) + aliasHeadText;
   if (args.ForProject && !args.WriteToEachFile) {
     if (isWindowsTerminal) {
@@ -593,7 +596,7 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
 
     allCmdAliasText += getLoadAliasFileCommand(defaultCmdAliasFileForTerminal, isWindowsTerminal) + newLine;
     saveTextToFile(projectAliasFilePath, allCmdAliasText, 'temp project alias file');
-    if (isRunCmdTerminal && !args.GitCheckFailed) {
+    if (projectHeaderOnly && !preview) {
       return;
     }
   } else if (!args.WriteToEachFile && !isNullOrEmpty(allCmdAliasText)) {
@@ -601,6 +604,23 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
   }
 
   const [cmdAliasMap, aliasCountFromFile, _commands] = getCommandAliasMap(terminalType, repoFolder, args.ForProject, args.WriteToEachFile, args.DumpOtherCmdAlias);
+  if (projectHeaderOnly && preview) {
+    const findFile = cmdAliasMap.get('find-file');
+    if (findFile) {
+      const filePair = new Map([['find-file', findFile]]);
+      duplicateSearchFileCmdAlias(repoFolder, terminalType, filePair, true, false);
+      const legacy = filePair.get('gfind-file');
+      if (legacy) {
+        const override = withGitSearchPreview(legacy, repoFolder, preview.msr, false);
+        if (legacy !== override && saveTextToFile(projectAliasFilePath, allCmdAliasText + override + newLine, 'temp project alias file')) {
+          if (args.GitCheckSucceeded && !args.OnlyCookFile) {
+            runCmdInTerminal(getLoadAliasFileCommand(quotedProjectAliasFileForTerminal, false));
+          }
+        }
+      }
+    }
+    return;
+  }
   const openFileTool = getOpenFileToolName(isWindowsTerminal, args.WriteToEachFile, cmdAliasMap);
   addOpenUpdateCmdAlias(cmdAliasMap, openFileTool, isWindowsTerminal, args.WriteToEachFile, quotedDefaultAliasFileForTerminal, 'update-alias', 'open-alias');
 
@@ -690,9 +710,7 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
       ProjectToGitFindFileExtraOptionsMap.set(repoFolderName, extraOptionPattern);
     }
   }
-  const preview = getActivePreviewTools();
-  if (preview && args.ForProject && !isWindowsTerminal && terminalType === TerminalType.LinuxBash &&
-    repoFolder && !GitListFileRecursiveArg(repoFolderName).trim()) {
+  if (preview) {
     const legacy = cmdAliasMap.get('gfind-file');
     if (legacy) {
       cmdAliasMap.set('gfind-file', withGitSearchPreview(legacy, repoFolder, preview.msr, args.WriteToEachFile));

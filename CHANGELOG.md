@@ -2,6 +2,11 @@
 
 All notable changes to this "vscode-msr" extension will be documented in this file.
 
+## [2.2.6]
+
+- Add an opt-in, SHA-256-verified `msr`/`nin` preview for Apple Silicon with Bash or Zsh. Keep stable tools available without replacing user-installed binaries.
+- Pilot `msr --repos` for simple project content searches sent through `gfind-file`, keeping existing alias names and the cached path-list backend for other searches.
+
 ## [2.2.5]
 
 - Fix AI Agent / non-UTF-8 Windows locale (ACP≠65001) failing to search CJK with `gfind-xxx`/`msr`/`nin`: accept the UTF-8-manifest-patched `msr.exe`/`nin.exe` as up-to-date (no false "new version" prompt), and document the `Repair-MsrNinUtf8ArgsOnWindowsNonUtf8Acp.ps1` fix in README.

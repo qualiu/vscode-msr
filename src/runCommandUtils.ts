@@ -1,6 +1,7 @@
 import { execSync } from 'child_process';
 import * as vscode from 'vscode';
 import { getPostInitCommands } from './configUtils';
+import { CookAliasArgs, cookCmdShortcutsOrFile } from './cookCommandAlias';
 import { DefaultRepoFolderName, IsMacOS, IsWindows, RunCmdTerminalName, getDefaultRepoFolderByActiveFile, isNullOrEmpty } from './constants';
 import { TerminalType } from './enums';
 import { PreviewMsrVariable } from './gitSearchPreview';
@@ -91,6 +92,9 @@ function checkInitRunCommandTerminal(): vscode.Terminal {
     // User closed MSR-RUN-CMD terminal + use menu search which triggers a new MSR-RUN-CMD terminal
     const defaultRepoFolder = getDefaultRepoFolderByActiveFile(true);
     if (isNullOrEmpty(defaultRepoFolder)) {
+      if (!IsWindows) {
+        cookCmdShortcutsOrFile({ Terminal: terminal, IsNewlyCreated: true, SilentAll: true } as CookAliasArgs);
+      }
       if (terminal.name === RunCmdTerminalName) {
         const tipFilePath = getTipFileStoragePath(DefaultTerminalType);
         if (fs.existsSync(tipFilePath)) {

@@ -182,85 +182,17 @@ Use the `--exit` parameter or `MSR_EXIT` environment variable for cross-platform
 
 ## Encoding Support
 
-Both msr and nin support reading and searching all common encodings (8 types with BOM auto-detection):
+Use Unicode text directly in search and capture arguments. Input-file decoding, shell quoting, and terminal display are separate concerns. Check `msr --help encoding` or `nin --help encoding` for the installed binary's capabilities; older builds may lack the decoder options below.
 
-| Encoding | BOM Bytes | Search | Replace | Notes |
-|----------|-----------|--------|---------|-------|
-| ASCII | None | ✅ | ✅ | Direct support |
-| UTF-8 no BOM | None | ✅ | ✅ | Direct support (most common) |
-| UTF-8 with BOM | `EF BB BF` | ✅ | ✅ | BOM preserved after replace |
-| UTF-16 LE | `FF FE` | ✅ | ⚠️ `--force` | Converts to UTF-8 no BOM |
-| UTF-16 BE | `FE FF` | ✅ | ⚠️ `--force` | Converts to UTF-8 no BOM |
-| UTF-32 LE | `FF FE 00 00` | ✅ | ⚠️ `--force` | Converts to UTF-8 no BOM |
-| UTF-32 BE | `00 00 FE FF` | ✅ | ⚠️ `--force` | Converts to UTF-8 no BOM |
-| UTF-7 | `2B 2F 76` | ✅ | ✅ | Deprecated but supported |
+- **Default (`auto`)**: decode supported BOM text and valid UTF-8. Invalid no-BOM text is searched as raw bytes; the default does not guess legacy encodings.
+- **Known legacy encoding**: pass a named decoder. Use `detect` only for exploratory reads of an unknown encoding, or `strict` for an explicit UTF-8/BOM check. Check the encoding report when coverage matters.
+- **Writing files**: on decoder-aware `msr`, clean decoded replacements preserve the resolved encoding and BOM. Do not write repaired or heuristically detected input; `--force` cannot override those safeguards. Older builds can instead transcode non-UTF-8 BOM files on a forced write. Verify the installed `--help file-edit` and review a non-writing preview first.
 
-### BOM Auto-Detection
-
-Both msr and nin automatically detect BOM encoding and report it:
-
-```bash
-# msr: Search UTF-16 file (shows BOM warning with type)
-msr -p file.txt -x "text"
-# Output: WARN BOM Encoding = UTF-16(LE) 0xFFFE , File = ...
-
-# nin: Also shows BOM warnings
-nin bom-file.txt nul "(\w+)" -pd
-# Output: WARN BOM Encoding = UTF-16(LE) 0xFFFE for file: bom-file.txt
-
-# Suppress BOM warnings (works for both msr and nin)
-msr -rp . -f "\.txt$" -t "\bTargetSymbol\b" --not-warn-bom
-nin file.txt nul "(\w+)" --not-warn-bom
+```sh
+msr -p utf8.txt -x '测试' -C
+msr -p legacy.txt --encoding gb18030 -x '测试' -C
+nin --first utf8.txt --latter baseline.txt --encoding utf-8 -C
 ```
-
-**BOM Detection Output Examples**:
-- `UTF-16(LE) 0xFFFE` - Little Endian UTF-16
-- `UTF-16(BE) 0xFEFF` - Big Endian UTF-16
-- `UTF-32(BE) 0x0000FEFF` - Big Endian UTF-32
-- UTF-8 with BOM - No warning (silently handled)
-
-### BOM File Replacement (msr only)
-
-nin only reads files (no replacement capability), so BOM replacement is msr-specific:
-
-```bash
-# Replace in UTF-16 files requires --force
-# WARNING: This converts file encoding to UTF-8 no BOM!
-msr -rp . -f "\.cs$" -t "\bOldSymbol\b" -o "NewSymbol" -R --force
-
-# Recommended: Backup original files when using --force
-msr -rp . -f "\.cs$" -t "\bOldSymbol\b" -o "NewSymbol" -RK --force
-```
-
-**Important Behavior**:
-- **Search** (msr and nin): Works on all BOM types, shows warning (suppressible with `--not-warn-bom`)
-- **Replace without `--force`** (msr only): Skips non-UTF8 BOM files with warning "Skip replacing BOM file"
-- **Replace with `--force`** (msr only): Replaces content but **converts encoding to UTF-8 no BOM**
-- **UTF-8 with BOM**: Only encoding that preserves BOM header after replacement
-- Use `-K` to backup original files if encoding preservation matters
-
-### Non-ASCII / Chinese / Unicode in Command-Line Arguments
-
-Non-ASCII text (Chinese, Japanese, Korean, Emoji, etc.) in command-line arguments works the same way for both msr and nin:
-
-| Platform | Non-ASCII in arguments | Notes |
-|----------|------------------------|-------|
-| **macOS** (UTF-8 terminal) | ✅ Full support | Native UTF-8 — no encoding conversion issues |
-| **Linux** (UTF-8 locale) | ✅ Full support | Same as macOS |
-| **Windows** (matching locale) | ✅ Works | e.g., Chinese locale + Chinese characters |
-| **Windows** (non-matching locale) | ⚠️ Converted to `?` (0x3F) | ANSI code page limitation; use English patterns as workaround |
-
-**macOS/Linux verified capabilities** (45 automated tests on msr, all passed; nin shares same behavior):
-- Chinese plain text search (`-x "服务器"`) and regex search (`-t "用户名=\S+"`) ✅
-- Chinese text replacement with capture groups (`-t "(用户名=)(\S+)" -o "\1【\2】"`) ✅ (msr)
-- Chinese distribution analysis (`nin nul "^(\S+)" -pd` on Chinese text) ✅ (nin)
-- Emoji search and replace (`-x "⚠️" -o "🔔"`) ✅
-- Japanese, Korean, Arabic text search ✅
-- Chinese file name filtering (`-f "测试"`) ✅ (msr)
-- Block matching with Chinese begin/end patterns (`-b "^<服务器>" -Q "^</服务器>"`) ✅ (msr)
-- `-z` string input with Chinese capture group operations ✅ (msr)
-
-> **UTF-16 output limitation** (both msr and nin): When reading UTF-16 LE/BE files, msr/nin strip `\x00` null bytes internally instead of performing full UTF-16→UTF-8 transcoding. ASCII characters display correctly (stripping `\x00` from `H\x00` yields `H`), but non-ASCII characters (e.g., Chinese 你 = UTF-16 LE `60 4F`) are output as raw UTF-16 bytes (`60 4F`) instead of valid UTF-8 (`E4 BD A0`), causing garbled display. **Match counts are always accurate** — this is output encoding only. This behavior is consistent across all platforms (macOS, Linux, Windows).
 
 ---
 

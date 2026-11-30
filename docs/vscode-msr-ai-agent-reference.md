@@ -57,8 +57,8 @@ Minimal rule:
 ## Agent Decision Tree (Minimal)
 
 1. Choose scope:
-   - Git repo and tracked files preferred: `gfind-*`
-   - Need untracked files or no git repo: `find-*`
+   - Git-scoped candidates: `gfind-*`; check the alias's Git options if only tracked paths are wanted.
+   - Filesystem scope, including use outside Git: `find-*`.
    - Multiple sibling repos: `rgfind-*`
 2. Choose target:
    - Known language: `*-{ext}`
@@ -93,6 +93,8 @@ gfind-cs -x "TODO"
 ### 3) Built-ins that should not be duplicated
 
 For search aliases, `--out-index` is already built-in. Do not append it again.
+
+For compact read-only evidence, use the installed `msr`'s native grouped rows when available; see [Hard Guardrails](ai-agent-usage-guide.md#hard-guardrails-read-first). Do not add `-P` to remove repeated paths: it also removes the line locator. An alias may still use the cached-list backend when the direct `msr` supports `--repos`.
 
 ## Reliability Fallbacks
 

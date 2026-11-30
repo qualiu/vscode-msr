@@ -833,24 +833,14 @@ Radically replaced 4 times, increasing = 0. File = ...
 
 ### Color and Encoding
 
-For detailed documentation on color customization (`--colors`, `MSR_COLORS`), platform-dependent color behavior (Windows vs Linux pipe/redirect differences), and encoding support (UTF-8, UTF-16, BOM detection, non-ASCII/Chinese/Unicode), see:
-
-**→ [msr and nin Shared Reference](msr-nin-shared-reference.md)**
-
-Quick reference:
+See the [shared color reference](msr-nin-shared-reference.md#color-customization) and [Encoding Support](msr-nin-shared-reference.md#encoding-support) for decoder selection and safe replacement.
 
 ```bash
 # Customize colors
 msr -rp . -f "\.cs$" -t "\berror\b" --colors "t=Red,e=Green,d=Cyan"
 
-# Disable colors for piping (safe on all platforms, keeps summary on stderr)
+# Pass plain results to another tool and keep the summary on stderr
 msr -rp . -f "\.log$" -t "\berror\b" -PIC | other-tool
-
-# Search UTF-16 files (shows BOM warning)
-msr -p file.txt -x "text"
-
-# Replace in UTF-16 files (requires --force, converts to UTF-8)
-msr -rp . -f "\.cs$" -t "\bOldSymbol\b" -o "NewSymbol" -RK --force
 ```
 
 ## Return Values and Exit Codes
@@ -903,7 +893,7 @@ On non-Windows platforms (Linux/macOS/Cygwin/MinGW), shell exit codes are trunca
 ### Files Not Updated?
 - Ensure you added `-R` flag
 - Check file permissions
-- Verify encoding (msr supports UTF-8, ANSI, and UTF-16 with BOM detection; non-ASCII characters in command-line arguments may be affected by terminal encoding on Windows)
+- Check the installed tool’s [encoding and write behavior](msr-nin-shared-reference.md#encoding-support).
 
 ### Slow on Windows?
 - Add msr.exe to Windows Defender exclusion

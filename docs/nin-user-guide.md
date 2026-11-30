@@ -17,7 +17,7 @@ Runs on **Windows**, **Linux**, **macOS**, and **FreeBSD** (multiple architectur
 
 ### Encoding and BOM Support
 
-For encoding matrix, BOM detection behavior, and cross-platform Unicode notes, see [msr and nin Shared Reference — Encoding Support](msr-nin-shared-reference.md#encoding-support).
+For Unicode and file decoding, see [msr and nin Shared Reference — Encoding Support](msr-nin-shared-reference.md#encoding-support).
 
 ### Installation
 
@@ -575,12 +575,7 @@ if [ $? -eq 0 ]; then echo "Files have same keys"; fi
 
 ### Encoding Support
 
-nin supports 8 encoding types with BOM auto-detection (same as msr). For the complete encoding matrix, BOM detection details, non-ASCII/Unicode handling, and platform-specific behavior, see [msr and nin Shared Reference — Encoding Support](msr-nin-shared-reference.md#encoding-support).
-
-**Quick tips**:
-- BOM files are automatically detected; use `--not-warn-bom` to suppress warnings
-- **macOS/Linux**: Non-ASCII characters (Chinese, Japanese, Korean, Emoji, etc.) in regex arguments work correctly — the terminal uses UTF-8 natively
-- **Windows**: Non-ASCII characters in command-line arguments may be affected by terminal encoding (ANSI code page). On non-matching locale, use English patterns as workaround
+See [Encoding Support](msr-nin-shared-reference.md#encoding-support) and `nin --help encoding` for the installed build.
 
 ## Environment Variables
 

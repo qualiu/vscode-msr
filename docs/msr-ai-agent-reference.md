@@ -10,7 +10,7 @@ Technical reference for **AI agents** to accurately invoke msr commands.
 | Full Name   | Match/Search/Replace                                                                                                                                                                                                                                                                                                                                                                                     |
 | Type        | CLI text processing tool                                                                                                                                                                                                                                                                                                                                                                                 |
 | Platforms   | Windows, Linux, macOS, FreeBSD, Cygwin, MinGW, WSL                                                                                                                                                                                                                                                                                                                                                       |
-| Encoding    | 8 types with BOM auto-detection (see [Encoding Support](msr-nin-shared-reference.md#encoding-support))                                                                                                                                                                                                                                                                                                   |
+| Encoding    | See [Encoding Support](msr-nin-shared-reference.md#encoding-support) and `msr --help encoding`                                                                                                                                                                                                                                                                                                   |
 | Repository  | https://github.com/qualiu/msr                                                                                                                                                                                                                                                                                                                                                                            |
 | Download    | [Download Links by Platform](download-links.md)                                                                                                                                                                                                                                                                                                                                                          |
 | Performance | `2X~15X+` faster than findstr ([Windows](https://github.com/qualiu/msr/blob/gh-pages/perf/summary-full-Windows-comparison-2019-08-11.md)), `3X~10X+` faster than grep ([macOS](https://github.com/qualiu/msr/blob/master/perf/summary-full-Darwin-Arm64-comparison-2021-11-20.md)), `1.5~3X+` vs grep ([Linux](https://github.com/qualiu/msr/blob/gh-pages/perf/summary-part-CentOS-comparison-2019-08-11.md)) |
@@ -121,7 +121,7 @@ Technical reference for **AI agents** to accurately invoke msr commands.
 | `-g, --replace-times` | int    | Max replacement rounds per line (default=1: one pass replacing all non-overlapping matches, same as `sed s///g`; use `-g -1` for unlimited rounds on anchored/overlapping patterns)                                                                         |
 | `-S, --single-line`   | flag   | Treat file/block as single line for regex (`^` and `$` match whole content)                                                                                                                                                                                 |
 | `-j, --out-replaced`  | flag   | Output only changed lines                                                                                                                                                                                                                                   |
-| `--force`             | flag   | Force replace BOM files with non-UTF8 header (non-EFBBBF). **Warning: converts encoding to UTF-8 no BOM**                                                                                                                                                   |
+| `--force` | flag | Overrides a write preflight on supported input; behavior is version-specific. See [Encoding Support](msr-nin-shared-reference.md#encoding-support). |
 
 ### Row and Block Range
 
@@ -572,8 +572,8 @@ msr -rp <path> -l -PIC --xd -k 18 | nin nul "^([^\\/]+)[\\/]" -p -d
 msr -l --w1 <time-with-unit> -p <file> 2>nul
 # Returns: 1 if file exists and modified within time, 0 otherwise
 
-# Git file list with cache check (cross-platform temp file path)
-git ls-files > <temp_list_file> && msr -w <temp_list_file> --no-check -t "<pattern>"
+# Git-scoped search with native path headings and original line numbers (current msr)
+msr --repos . --git-ls-args "--no-others" -t "<pattern>" -H 20 -C
 ```
 
 ### Pattern 13: IDE/Terminal Integration
@@ -587,30 +587,18 @@ msr -rp <path> -t "<pattern>" --to-stderr --keep-color
 
 ---
 
-## Encoding Support Matrix
-
-msr supports 8 encoding types with BOM auto-detection. For the complete encoding matrix, BOM detection details, and non-ASCII/Unicode handling, see [msr and nin Shared Reference — Encoding Support](msr-nin-shared-reference.md#encoding-support).
-
-**Key msr replacement behavior**: Non-UTF8 BOM files (UTF-16, UTF-32) require `--force` for replacement, which **converts encoding to UTF-8 no BOM**. Only UTF-8 with BOM preserves its BOM header after replacement. Use `--not-warn-bom` to suppress BOM warnings.
-
 ## Constraints and Limitations
 
-1. **Unicode Encoding**: See [Encoding Support Matrix](#encoding-support-matrix) above. Non-ASCII file content is correctly read/written
-2. **Non-ASCII Command-line Arguments** (Chinese, Japanese, Korean, etc.):
-   - **macOS/Linux** (UTF-8 terminal): Non-ASCII characters in `-t`/`-x`/`-o` arguments work correctly — Chinese regex, Emoji, Japanese/Korean/Arabic all fully supported (verified by 45 automated tests on macOS). Use them directly: `-x "服务器"`, `-t "用户名=\S+"`, `-x "⚠️" -o "🔔"`
-   - **Windows** (non-matching locale): Non-ASCII characters passed as `-t`/`-x` arguments are converted to `?` (0x3F). This is a Windows ANSI code page limitation for native executables, not an msr bug
-   - **AI Agent workaround (Windows only)**: Use English keywords/regex patterns to search files containing non-ASCII text (e.g., `-x "error"` works perfectly in Chinese log files); terminal may show garbled display but file output preserves correct UTF-8
-   - **UTF-16 output limitation**: msr strips `\x00` null bytes from UTF-16 internally (not full UTF-16→UTF-8 transcoding). ASCII output is correct, but non-ASCII characters appear as raw UTF-16 bytes (garbled). **Match counts are always accurate.** This is an msr internal behavior, consistent across all platforms
-3. **BOM Files**: See [Encoding Support Matrix](#encoding-support-matrix) above for `--force` replacement behavior and BOM handling
-4. **File names**: Case-insensitive matching regardless of OS
-5. **Paths**: Use `/` or `\` on Windows (both supported for `--pp`, `--np`, `--xp`, `--sp`)
-6. **Regex syntax**: Boost regex (similar to PCRE)
-7. **Replacement**: `\1` recommended (`$1`/`${1}` also work but may conflict with shell variable expansion in PowerShell, bash, and Doskey)
-8. **Pipe vs Files**: Use `-Y` when ambiguous (running inside another command)
-9. **No write if unchanged**: When `-R` is used, files whose replacement result is identical to the original content are **not written** and their `mtime` is **not updated**. This is automatic and requires no extra flag.
-10. **Line ending behavior**: msr writes using the **system's native line ending style** (CRLF on Windows, LF on Linux/macOS). It does NOT preserve the original file's line endings. A Unix LF file replaced on Windows becomes CRLF; a Windows CRLF file replaced on Linux becomes LF.
-11. **stdin pipe (`-w -`) not supported on Windows**: Piping a file list via stdin (`-w -`) does not work on Windows. Use a temp file instead: write paths to a file, then pass it with `-w <file>`.
-12. **`-PAC`/`-PIC` include `-C`**: These are atomic shorthands. Adding `-C` separately after them causes `"option '--no-color' cannot be specified more than once"` error. Prefer `-PIC` over `-PAC` to keep summary; for aliases, use `-PC`/`-C` instead (aliases already include `-I`).
+1. **Encoding**: See [Encoding Support](msr-nin-shared-reference.md#encoding-support) for Unicode, decoders, and write behavior.
+2. **File names**: Case-insensitive matching regardless of OS
+3. **Paths**: Use `/` or `\` on Windows (both supported for `--pp`, `--np`, `--xp`, `--sp`)
+4. **Regex syntax**: Boost regex (similar to PCRE)
+5. **Replacement**: `\1` recommended (`$1`/`${1}` also work but may conflict with shell variable expansion in PowerShell, bash, and Doskey)
+6. **Pipe vs Files**: Use `-Y` when ambiguous (running inside another command)
+7. **No write if unchanged**: When `-R` is used, files whose replacement result is identical to the original content are **not written** and their `mtime` is **not updated**. This is automatic and requires no extra flag.
+8. **Line ending behavior**: msr writes using the **system's native line ending style** (CRLF on Windows, LF on Linux/macOS). It does NOT preserve the original file's line endings. A Unix LF file replaced on Windows becomes CRLF; a Windows CRLF file replaced on Linux becomes LF.
+9. **stdin pipe (`-w -`) not supported on Windows**: Piping a file list via stdin (`-w -`) does not work on Windows. Use a temp file instead: write paths to a file, then pass it with `-w <file>`.
+10. **`-PAC`/`-PIC` include `-C`**: These are atomic shorthands. Adding `-C` separately after them causes `"option '--no-color' cannot be specified more than once"` error. Prefer `-PIC` over `-PAC` to keep summary; for aliases, use `-PC`/`-C` instead (aliases already include `-I`).
 
 ## Error Handling
 
@@ -620,8 +608,7 @@ msr supports 8 encoding types with BOM auto-detection. For the complete encoding
 | Invalid regex           | Error to stderr, returns -1                                      |
 | Permission denied       | Warning to stderr, continues                                     |
 | No matches              | Returns 0 (not an error)                                         |
-| BOM file (non-UTF8)     | Warning unless `--force` used. Search works but skip replacement |
-| BOM file with `--force` | Replaces and **converts encoding to UTF-8 no BOM**               |
+| BOM file | Inspect `--help encoding` and `--help file-edit` for the installed decoder and write behavior. |
 
 ## Environment Variables
 

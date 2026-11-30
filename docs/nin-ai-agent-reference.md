@@ -10,7 +10,7 @@ Technical reference for **AI agents** to accurately invoke nin commands.
 | Full Name | Not-IN (set difference/intersection tool) |
 | Type | CLI set operation tool for lines/keys |
 | Platforms | Windows, Linux, macOS, FreeBSD, Cygwin, MinGW, WSL |
-| Encoding | 8 types with BOM auto-detection (see [Encoding Support](msr-nin-shared-reference.md#encoding-support)) |
+| Encoding | See [Encoding Support](msr-nin-shared-reference.md#encoding-support) and `nin --help encoding` |
 | Repository | https://github.com/qualiu/msr |
 | Download | [Download Links by Platform](download-links.md) |
 | Related | Standalone tool; from same repository as msr; complementary use recommended |
@@ -492,17 +492,13 @@ nin <file> nul "<regex>" -pa --sum
 
 ## Constraints and Limitations
 
-1. **Unicode/BOM Encoding**: See [Tool Metadata](#tool-metadata) encoding link above. Non-ASCII file content is correctly read. nin warns for non-UTF8 BOM files; use `--not-warn-bom` (or `MSR_NOT_WARN_BOM` env var) to suppress
-2. **Non-ASCII Command-line Arguments** (Chinese, Japanese, Korean, etc.):
-   - **macOS/Linux** (UTF-8 terminal): Non-ASCII characters in regex arguments work correctly — Chinese text distribution, set operations with Chinese keys, and Emoji processing all fully supported (verified by automated tests on macOS). Use them directly: `nin nul "^(\S+)" -pd` on Chinese text
-   - **Windows** (non-matching locale): Non-ASCII characters passed as regex arguments are converted to `?` (0x3F). This is a Windows ANSI code page limitation for native executables, not a nin bug
-   - **AI Agent workaround (Windows only)**: Use English keywords/regex patterns to process files containing non-ASCII text (e.g., English regex extracts data from Chinese log files); terminal may show garbled display but file output preserves correct UTF-8
-3. **Regex**:
+1. **Encoding**: See [Encoding Support](msr-nin-shared-reference.md#encoding-support) or `nin --help encoding` for the installed build.
+2. **Regex**:
    - If regex is omitted, nin uses whole line as key
    - If regex is provided, it must include capture group[1] `(...)`; otherwise nin returns error (-1)
-4. **Order**: Preserves original order unless sorting options used (-p/-d/-a)
-5. **nul vs /dev/null**: Both work on all platforms (nin normalizes them)
-6. **Pipe detection**: Use `-Y` when nin incorrectly reads from pipe
+3. **Order**: Preserves original order unless sorting options used (-p/-d/-a)
+4. **nul vs /dev/null**: Both work on all platforms (nin normalizes them)
+5. **Pipe detection**: Use `-Y` when nin incorrectly reads from pipe
 
 ## Error Handling
 

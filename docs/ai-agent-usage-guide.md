@@ -53,29 +53,30 @@ These rules prevent the most common agent mistakes:
    - `-C` when location is needed
    - `-PC` when pure text is needed
 
-2. **Location is not always `file:row:col:`**
-   msr / `find-*` / `gfind-*` may output:
-   - `file:row:` (no column), or
-   - `file:row:col:` (with column)
-   Column appears only when `--out-index` is enabled (or `MSR_OUT_INDEX=1`).
+2. **Keep source rows without repeating file paths**
+   For an installed `msr` whose `--help output` documents grouping, use native grouped output:
 
-3. **`-I` has opposite meanings in msr vs nin**
-   - msr `-I` = suppress extra info (`--no-extra`)  
+   ```sh
+   msr -rp src -x 'TargetSymbol' --group-by file --report brief -H 20 -C
+   msr --repos . -x 'TargetSymbol' -H 20 -C
+   ```
+
+   Grouped output prints a path heading followed by original `ROW: TEXT` locators. Current `--repos` defaults to this layout; check `--help git` for its candidate rules. Do not add `-P` or strip prefixes in a pipe to get this layout. If grouping is unavailable, keep the tool's normal per-row path and line prefix.
+
+3. **`-I` has different meanings in msr and nin**
+   - msr `-I` = suppress extra info (`--no-extra`); current `msr` also routes its report to stderr.
    - nin `-I` = route summary to stdout (`--info-normal-out`)  
    Never assume cross-tool semantic equivalence for short flags. See [Parameter Semantic Differences](msr-nin-shared-reference.md#parameter-semantic-differences).
 
 4. **Keep summary by default; avoid unnecessary `-M` / `-A`**
-   Summary is stderr by default and does not pollute stdout pipes.
-   It is useful for diagnostics and count parsing.
-   Prefer keeping summary unless strict silent mode is required.
+   Report routing depends on tool and flags. Check `--help output`; for current `msr`, `-PIC` keeps report and result on separate streams. For machine evidence, use structured output when advertised rather than parsing the human layout.
 
 5. **Cross-platform count safety: use `--exit` when thresholds matter**
    On non-Windows shells, large counts can be truncated.
    Use `--exit gt255-to-255` (or `gt127-to-127` for MinGW) for stable threshold gates.
 
-6. **BOM replacement is risky without explicit intent**
-   `--force` on non-UTF8 BOM files converts output to UTF-8 no BOM.
-   Use `-RK --force` only when encoding conversion is acceptable.
+6. **Check write behavior before replacing encoded text**
+   Do not add `--force` by default. See [Encoding Support](msr-nin-shared-reference.md#encoding-support).
 
 7. **Always bound output when exploring unknown scope**
    Start with `-H N` (and `-J` for early global stop when applicable).
@@ -85,8 +86,8 @@ These rules prevent the most common agent mistakes:
 ## Minimal Decision Tree
 
 1. **Scope selection**
-   - git repo and tracked files preferred: `gfind-*`
-   - include untracked files / no git: `find-*`
+   - Git candidates: `msr --repos` when supported, otherwise `gfind-*`; use the installed tool's tracked-only option if required by the task.
+   - Filesystem scope regardless of Git rules: `msr -rp` or `find-*`.
    - sibling repos: `rgfind-*`
 
 2. **Intent selection**
@@ -161,8 +162,8 @@ msr -p src/target/processor.py -t "class\s+TargetProcessor\b" -U 2 -D 25 -C
 ### 3) Noise control
 
 ```bash
-# Use gfind-{ext} for known language; gfind-small for broad/unknown file types
-gfind-py -t "\bTargetSymbol\b" --nt "^.{300,}$" -H 40 -C
+# Crop long displayed rows without excluding matches from long source lines (current msr)
+msr --repos . -f '[.]py$' -t '\bTargetSymbol\b' --row-snippet default -H 40 -C
 ```
 
 ### 4) Keep outputs parse-friendly

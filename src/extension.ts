@@ -11,6 +11,7 @@ import { DefaultRepoFolder, FileExtensionToMappedExtensionMap, MappedExtToCodeFi
 import { FindCommandType, FindType, ForceFindType, TerminalType } from './enums';
 import { GitIgnore } from './gitUtils';
 import { clearOutputChannelByTimes, outputDebugByTime, outputInfoByDebugModeByTime, outputInfoQuietByTime, outputKeyInfoByTime, outputWarnByTime, ShellPath } from './outputUtils';
+import { getInteractivePosixShell } from './posixTerminalInit';
 import { activatePreviewTools, isPreviewPlatformEnabled, PreviewDistribution } from './previewTools';
 import { Ranker } from './ranker';
 import { disposeTerminal, getRunCmdTerminalWithInfo, sendCommandToTerminal } from './runCommandUtils';
@@ -95,6 +96,7 @@ export async function activate(context: vscode.ExtensionContext) {
 		.set('powershell', TerminalType.PowerShell)
 		.set('pwsh', TerminalType.Pwsh)
 		.set('bash', TerminalType.LinuxBash)
+		.set('zsh', TerminalType.LinuxBash)
 		.set('wsl', TerminalType.WslBash)
 		.set('mingw', TerminalType.MinGWBash)
 		.set('cygwin', TerminalType.CygwinBash)
@@ -103,6 +105,9 @@ export async function activate(context: vscode.ExtensionContext) {
 	// Process terminal restore event from vscode (when vscode show message "History restored"):
 	context.subscriptions.push(vscode.window.onDidChangeActiveTerminal((terminal => {
 		if (terminal && !isNullOrEmpty(terminal.name) && terminal.name.match(MyConfig.AutoRestoreEnvAliasTerminalNameRegex)) {
+			if (!IsWindows && !getInteractivePosixShell(undefined, terminal.name)) {
+				return;
+			}
 			if (!RestoredEnvAliasTerminalMap.get(terminal)) {
 				RestoredEnvAliasTerminalMap.set(terminal, true);
 				let terminalType = terminalNameToTypeMap.get(terminal.name.toLowerCase().replace(/\..*$/, ''));
@@ -159,11 +164,13 @@ export async function activate(context: vscode.ExtensionContext) {
 		}
 
 		const matchNameRegex = /^(PowerShell|CMD|Command(\s+Prompt)?)|bash|\w*sh.exe$|cmd.exe|wsl.exe/i;
-		if (MyConfig.InitProjectCmdAliasForNewTerminals
-			&& (
+		const supported = IsWindows
+			? (
 				initialPath === workspaceFolder // default shell, no value set.
-				|| (!IsWindows || isNullOrEmpty(terminalName) || matchNameRegex.test(terminalName) || matchNameRegex.test(initialPath))
-			)) {
+				|| isNullOrEmpty(terminalName) || matchNameRegex.test(terminalName) || matchNameRegex.test(initialPath)
+			)
+			: !!getInteractivePosixShell(Reflect.get(terminal, 'creationOptions')?.shellPath, terminalTitle);
+		if (MyConfig.InitProjectCmdAliasForNewTerminals && supported) {
 			cookCmdShortcutsOrFile({ FilePath: workspaceFolder || '.', ForProject: true, Terminal: terminal, IsNewlyCreated: true } as CookAliasArgs);
 		} else {
 			outputInfoQuietByTime(`Skip cooking alias: terminalName = ${terminalName}, title = ${terminalTitle}, initialPath = ${initialPath}, matchNameRegex = ${matchNameRegex.source}`);

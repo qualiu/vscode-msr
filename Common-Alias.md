@@ -258,10 +258,12 @@ Different terminal types use **separate alias files**:
 | MinGW (Git Bash)      | `%USERPROFILE%\cmdAlias\mingw\msr-cmd-alias.bashrc`               | bashrc   |
 | Cygwin                | `%USERPROFILE%\cmdAlias\cygwin\msr-cmd-alias.bashrc`              | bashrc   |
 | WSL                   | `%USERPROFILE%\cmdAlias\wsl\msr-cmd-alias.bashrc`                 | bashrc   |
-| Linux Bash (Native)   | `~/msr-cmd-alias.bashrc`                                          | bashrc   |
-| macOS                 | `~/msr-cmd-alias.bashrc`                                          | bashrc   |
+| Linux Bash / Zsh      | `~/msr-cmd-alias.bashrc`                                          | shell    |
+| macOS Bash / Zsh      | `~/msr-cmd-alias.bashrc`                                          | shell    |
 
 Aliases are auto-generated and loaded when you open a new terminal in VSCode. Use `update-alias` to reload/refresh aliases.
+
+On macOS and Linux, new Bash and Zsh terminals load the generated aliases without editing or reloading your shell startup files. The extension's `MSR-RUN-CMD` terminal still uses Bash. To use the aliases outside VS Code, source the generated file from your own shell configuration.
 
 **Note**: VSCode `settings.json` is shared across all terminal types, but alias files are stored separately for each terminal type.
 

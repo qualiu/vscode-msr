@@ -22,6 +22,7 @@ import os = require('os');
 import path = require('path');
 import { addGitSearchPreviews, isGitSearchPreviewAlias, PreviewMsrVariable } from './gitSearchPreview';
 import { getActivePreviewTools, quotePosixArgument } from './previewTools';
+import { getNativePosixAliasPathSetup } from './posixTerminalInit';
 
 const CookCmdDocUrl = 'https://marketplace.visualstudio.com/items?itemName=qualiu.vscode-msr#command-shortcuts';
 
@@ -522,6 +523,7 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
   const shellExeFolder = path.dirname(shellExe);
   const isWindowsTerminal = isWindowsTerminalOnWindows(terminalType);
   const isLinuxTerminalOnWindows = IsWindows && !isWindowsTerminal;
+  const isNativePosixAlias = !IsWindows && terminalType === TerminalType.LinuxBash;
   const generalScriptFilesFolder = getCmdAliasSaveFolder(true, false, terminalType);
   createDirectory(generalScriptFilesFolder);
   const generalAliasFolderForBash = toTerminalPath(generalScriptFilesFolder, terminalType);
@@ -577,24 +579,29 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
   }
 
   const initLinuxTerminalCommands = getLinuxInitCommandLines(terminalType, bashConfigFile);
-  const aliasHeadText = getSkipJunkPathEnvCommand(terminalType, repoFolder, args.ForProject, generalScriptFilesFolder);
+  const pathSetup = isNativePosixAlias ? getNativePosixAliasPathSetup(
+    toTerminalPath(getToolExportFolder(terminalType), terminalType), generalAliasFolderForBash) : '';
+  const aliasHeadText = pathSetup + getSkipJunkPathEnvCommand(terminalType, repoFolder, args.ForProject, generalScriptFilesFolder);
   const newLine = isWindowsTerminal ? "\r\n" : "\n";
   const projectHeaderOnly = args.ForProject && !args.WriteToEachFile && isRunCmdTerminal && !args.GitCheckFailed;
   const preview = args.ForProject && !isWindowsTerminal && terminalType === TerminalType.LinuxBash &&
     repoFolder && !GitListFileRecursiveArg(repoFolderName).trim() ? getActivePreviewTools() : undefined;
-  const loadProjectAliases = getLoadAliasFileCommand(quotedProjectAliasFileForTerminal, false);
+  const loadProjectAliases = isNativePosixAlias
+    ? `source ${quotePosixArgument(toTerminalPath(projectAliasFilePath, terminalType))}`
+    : getLoadAliasFileCommand(quotedProjectAliasFileForTerminal, false);
   const loadPreviewAliases = preview ? `export ${PreviewMsrVariable}=${quotePosixArgument(preview.msr)}; ${loadProjectAliases}` : loadProjectAliases;
   let allCmdAliasText = getBashFileHeader(isWindowsTerminal) + aliasHeadText;
   if (args.ForProject && !args.WriteToEachFile) {
     if (isWindowsTerminal) {
       ChildProcess.exec(getRegisterDoskeyCommand());
       // allCmdAliasText += "@REM " + getRegisterDoskeyCommand(false) + newLine;
-    } else {
+    } else if (!isNativePosixAlias) {
       const initLinuxScriptPath = getInitLinuxScriptDisplayPath(terminalType);
       allCmdAliasText += getLoadAliasFileCommand(initLinuxScriptPath, false) + newLine;
     }
 
-    allCmdAliasText += getLoadAliasFileCommand(defaultCmdAliasFileForTerminal, isWindowsTerminal) + newLine;
+    allCmdAliasText += (isNativePosixAlias ? `source ${quotePosixArgument(defaultCmdAliasFileForTerminal)}`
+      : getLoadAliasFileCommand(defaultCmdAliasFileForTerminal, isWindowsTerminal)) + newLine;
     saveTextToFile(projectAliasFilePath, allCmdAliasText, 'temp project alias file');
     if (projectHeaderOnly && !preview) {
       return;
@@ -819,7 +826,8 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
         if (allTmpCmdAliasText !== allCmdAliasText) {
           saveTextToFile(projectAliasFilePath, allCmdAliasText, 'tmp project alias file');
           if (isRunCmdTerminal && args.GitCheckSucceeded) {
-            const command = preview ? loadPreviewAliases : getLoadAliasFileCommand(quotedCmdAliasFileForTerminal, isWindowsTerminal);
+            const command = preview ? loadPreviewAliases : isNativePosixAlias ? loadProjectAliases
+              : getLoadAliasFileCommand(quotedCmdAliasFileForTerminal, isWindowsTerminal);
             runCmdInTerminal(command);
           }
         }
@@ -861,7 +869,9 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
       runCmdInTerminal(getLoadAliasFileCommand(quotedProjectAliasFileForTerminal, isWindowsTerminal));
     }
   } else if (TerminalType.Pwsh !== terminalType) {
-    runCmdInTerminal(preview ? loadPreviewAliases : `source ${quotedCmdAliasFileForTerminal}`);
+    runCmdInTerminal(preview ? loadPreviewAliases : isNativePosixAlias
+      ? `source ${quotePosixArgument(toTerminalPath(cmdAliasFileStoragePath, terminalType))}`
+      : `source ${quotedCmdAliasFileForTerminal}`);
   }
 
   if (TerminalType.PowerShell === terminalType) { // && !useGitIgnore) { // avoid missing env settings
@@ -891,7 +901,7 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
   }
   outputInfoQuietByTime(`Cost ${getElapsedSecondsToNow(trackBeginTime).toFixed(3)}s to cook command shortcuts.`);
   if (!args.ForProject && (isRunCmdTerminal || args.FromMenu) && !isNullOrEmpty(repoFolderName) && !isWindowsTerminal) {
-    runCmdInTerminal(getLoadAliasFileCommand(projectAliasFilePath, isWindowsTerminal));
+    runCmdInTerminal(isNativePosixAlias ? loadProjectAliases : getLoadAliasFileCommand(projectAliasFilePath, isWindowsTerminal));
   }
 
   if (TerminalType.PowerShell !== terminalType && !(TerminalType.Pwsh === terminalType && args.IsNewlyCreated) && !args.SilentAll) {
@@ -955,7 +965,7 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
   }
 
   function getLinuxInitCommandLines(terminalType: TerminalType, bashConfigFile: string): string {
-    if (isWindowsTerminal) {
+    if (isWindowsTerminal || isNativePosixAlias) {
       return '';
     }
 

@@ -14,14 +14,14 @@ import { EmptyRegex, escapeRegExp } from "./regexUtils";
 import { enablePwshDeferredSend, flushPwshDeferredCommands, getRunCmdTerminal, runCommandInTerminal, runPostInitCommands, sendCommandToTerminal } from './runCommandUtils';
 import { DefaultTerminalType, getCmdAliasSaveFolder, getInitLinuxScriptDisplayPath, getInitLinuxScriptStoragePath, getTerminalInitialPath, getTerminalNameOrShellExeName, getTerminalShellExePath, getTipFileStoragePath, isBashTerminalType, isLinuxTerminalOnWindows, isPowerShellTerminal, isWindowsTerminalOnWindows, toStoragePath, toTerminalPath } from './terminalUtils';
 import { getSetToolEnvCommand, getToolExportFolder } from "./toolSource";
-import { getElapsedSecondsToNow, getLoadAliasFileCommand, getPowerShellName, getRepoFolderName, getUniqueStringSetNoCase, isPowerShellCommand, isWeeklyCheckTime, quotePaths, replaceTextByRegex } from "./utils";
+import { getElapsedSecondsToNow, getLoadAliasFileCommand, getPowerShellName, getRepoFolderName, getUniqueStringSetNoCase, isPowerShellCommand, isWeeklyCheckTime, quotePaths } from "./utils";
 import { FindJavaSpringReferenceByPowerShellAlias } from './wordReferenceUtils';
 import ChildProcess = require('child_process');
 import fs = require('fs');
 import os = require('os');
 import path = require('path');
-import { withGitSearchPreview } from './gitSearchPreview';
-import { getActivePreviewTools } from './previewTools';
+import { addGitSearchPreviews, isGitSearchPreviewAlias, PreviewMsrVariable } from './gitSearchPreview';
+import { getActivePreviewTools, quotePosixArgument } from './previewTools';
 
 const CookCmdDocUrl = 'https://marketplace.visualstudio.com/items?itemName=qualiu.vscode-msr#command-shortcuts';
 
@@ -582,6 +582,8 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
   const projectHeaderOnly = args.ForProject && !args.WriteToEachFile && isRunCmdTerminal && !args.GitCheckFailed;
   const preview = args.ForProject && !isWindowsTerminal && terminalType === TerminalType.LinuxBash &&
     repoFolder && !GitListFileRecursiveArg(repoFolderName).trim() ? getActivePreviewTools() : undefined;
+  const loadProjectAliases = getLoadAliasFileCommand(quotedProjectAliasFileForTerminal, false);
+  const loadPreviewAliases = preview ? `export ${PreviewMsrVariable}=${quotePosixArgument(preview.msr)}; ${loadProjectAliases}` : loadProjectAliases;
   let allCmdAliasText = getBashFileHeader(isWindowsTerminal) + aliasHeadText;
   if (args.ForProject && !args.WriteToEachFile) {
     if (isWindowsTerminal) {
@@ -602,20 +604,14 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
   }
 
   const [cmdAliasMap, aliasCountFromFile, _commands] = getCommandAliasMap(terminalType, repoFolder, args.ForProject, args.WriteToEachFile, args.DumpOtherCmdAlias);
+  addFileInventoryAliases();
   if (projectHeaderOnly && preview) {
-    const findFile = cmdAliasMap.get('find-file');
-    if (findFile) {
-      const filePair = new Map([['find-file', findFile]]);
-      duplicateSearchFileCmdAlias(repoFolder, terminalType, filePair, true, false);
-      const legacy = filePair.get('gfind-file');
-      if (legacy) {
-        const override = withGitSearchPreview(legacy, repoFolder, preview.msr, false);
-        if (legacy !== override && saveTextToFile(projectAliasFilePath, allCmdAliasText + override + newLine, 'temp project alias file')) {
-          if (args.GitCheckSucceeded && !args.OnlyCookFile) {
-            runCmdInTerminal(getLoadAliasFileCommand(quotedProjectAliasFileForTerminal, false));
-          }
-        }
-      }
+    const sources = new Map([...cmdAliasMap].filter(([name]) => isGitSearchPreviewAlias('g' + name)));
+    duplicateSearchFileCmdAlias(repoFolder, terminalType, sources, true, false);
+    const overrides = addGitSearchPreviews(sources, repoFolder, preview, false);
+    if (overrides.length && saveTextToFile(projectAliasFilePath, allCmdAliasText + overrides.join(newLine) + newLine, 'temp project alias file')
+      && !args.OnlyCookFile && (args.GitCheckSucceeded || args.IsNewlyCreated)) {
+      runCmdInTerminal(loadPreviewAliases);
     }
     return;
   }
@@ -685,20 +681,6 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
   const useBody = isWindowsTerminal ? 'call $1' : 'source $1';
   cmdAliasMap.set('use-alias', getCommandAliasText('use-alias', useBody, true, terminalType, args.WriteToEachFile, false));
 
-  [FindCommandType.FindTopFolder, FindCommandType.FindTopType, FindCommandType.FindTopSourceFolder, FindCommandType.FindTopSourceType, FindCommandType.FindTopCodeFolder, FindCommandType.FindTopCodeType].forEach(findTopCmd => {
-    const findTopBody = getFindTopDistributionCommand(true, args.ForProject, true, findTopCmd, repoFolder);
-    let aliasName = replaceTextByRegex(FindCommandType[findTopCmd], /([a-z])([A-Z])/g, '$1-$2');
-    aliasName = replaceTextByRegex(aliasName, /^-|-$/g, '').toLowerCase();
-    cmdAliasMap.set(aliasName, getCommandAliasText(aliasName, findTopBody, false, terminalType, args.WriteToEachFile, false, false));
-  });
-
-  [FindCommandType.SortBySize, FindCommandType.SortByTime, FindCommandType.SortSourceBySize, FindCommandType.SortSourceByTime, FindCommandType.SortCodeBySize, FindCommandType.SortCodeByTime].forEach(sortCmd => {
-    const sortBody = getSortCommandText(true, args.ForProject, true, sortCmd, repoFolder, true);
-    let aliasName = replaceTextByRegex(FindCommandType[sortCmd], /([a-z])([A-Z])/g, '$1-$2');
-    aliasName = replaceTextByRegex(aliasName, /^-|-$/g, '').toLowerCase();
-    cmdAliasMap.set(aliasName, getCommandAliasText(aliasName, sortBody, false, terminalType, args.WriteToEachFile, false, false));
-  });
-
   duplicateSearchFileCmdAlias(repoFolder, terminalType, cmdAliasMap, args.ForProject, args.WriteToEachFile);
   if (MyConfig.useGitFileList()) {
     const gitFindExtraOptions = (cmdAliasMap.get('gfind-file') || '').replace(/.*?msr -w\s+\S+/, '');
@@ -709,10 +691,7 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
     }
   }
   if (preview) {
-    const legacy = cmdAliasMap.get('gfind-file');
-    if (legacy) {
-      cmdAliasMap.set('gfind-file', withGitSearchPreview(legacy, repoFolder, preview.msr, args.WriteToEachFile));
-    }
+    addGitSearchPreviews(cmdAliasMap, repoFolder, preview, args.WriteToEachFile);
   }
 
   const skipWritingScriptNames = new Set<string>(['use-fp', 'use-rp', 'out-rp', 'out-fp', 'alias']);
@@ -840,7 +819,7 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
         if (allTmpCmdAliasText !== allCmdAliasText) {
           saveTextToFile(projectAliasFilePath, allCmdAliasText, 'tmp project alias file');
           if (isRunCmdTerminal && args.GitCheckSucceeded) {
-            const command = getLoadAliasFileCommand(quotedCmdAliasFileForTerminal, isWindowsTerminal);
+            const command = preview ? loadPreviewAliases : getLoadAliasFileCommand(quotedCmdAliasFileForTerminal, isWindowsTerminal);
             runCmdInTerminal(command);
           }
         }
@@ -882,7 +861,7 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
       runCmdInTerminal(getLoadAliasFileCommand(quotedProjectAliasFileForTerminal, isWindowsTerminal));
     }
   } else if (TerminalType.Pwsh !== terminalType) {
-    runCmdInTerminal(`source ${quotedCmdAliasFileForTerminal}`);
+    runCmdInTerminal(preview ? loadPreviewAliases : `source ${quotedCmdAliasFileForTerminal}`);
   }
 
   if (TerminalType.PowerShell === terminalType) { // && !useGitIgnore) { // avoid missing env settings
@@ -931,6 +910,20 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
         flushPwshDeferredCommands(pwshTerminal);
       }, 1500);
     });
+  }
+
+  function addFileInventoryAliases() {
+    const top = [FindCommandType.FindTopFolder, FindCommandType.FindTopType, FindCommandType.FindTopSourceFolder,
+      FindCommandType.FindTopSourceType, FindCommandType.FindTopCodeFolder, FindCommandType.FindTopCodeType];
+    const sort = [FindCommandType.SortBySize, FindCommandType.SortByTime, FindCommandType.SortSourceBySize,
+      FindCommandType.SortSourceByTime, FindCommandType.SortCodeBySize, FindCommandType.SortCodeByTime];
+    for (const command of [...top, ...sort]) {
+      const body = top.includes(command)
+        ? getFindTopDistributionCommand(true, args.ForProject, true, command, repoFolder)
+        : getSortCommandText(true, args.ForProject, true, command, repoFolder, true);
+      const name = FindCommandType[command].replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
+      cmdAliasMap.set(name, getCommandAliasText(name, body, false, terminalType, args.WriteToEachFile, false, false));
+    }
   }
 
   function runPowerShellShowFindCmdLocation(searchFileNamePattern = "^g?find-\\w+-def") {

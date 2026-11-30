@@ -6,7 +6,10 @@ import * as path from 'path';
 import { replaceForLoopVariableForWindowsScript, escapePercentForWindowsScript } from '../../commonAlias';
 import { hasSpecificDefinitionConfig, shouldGenerateDefinitionAlias } from '../../configUtils';
 import { duplicateSearchFileCmdAlias, getCommandAliasMap } from '../../cookCommandAlias';
-import { TerminalType } from '../../enums';
+import { getFindTopDistributionCommand, getSortCommandText } from '../../commands';
+import { getCommandAliasText } from '../../commonAlias';
+import { FindCommandType, TerminalType } from '../../enums';
+import { addGitSearchPreviews } from '../../gitSearchPreview';
 
 // Tail args: $* or $@ or ${@} or "${@}"
 const TailArgsRegex: RegExp = /\$([\*@]|\{@\})\W*$/; // Linux + Windows-doskey-file
@@ -160,6 +163,28 @@ export function testLinuxGeneralCmdAlias() {
     const result = spawnSync('/bin/bash', ['-c', probe], { encoding: 'utf8' });
     assert.strictEqual(result.status, 73, result.stderr);
     assert.strictEqual(result.stderr, '');
+
+    for (const standalone of [false, true]) {
+      const terminal = TerminalType.LinuxBash;
+      const [generated] = getCommandAliasMap(terminal, '', true, standalone);
+      const bodies: [string, string][] = [
+        ['find-top-type', getFindTopDistributionCommand(true, true, true, FindCommandType.FindTopType)],
+        ['find-top-folder', getFindTopDistributionCommand(true, true, true, FindCommandType.FindTopFolder)],
+        ['sort-code-by-size', getSortCommandText(true, true, true, FindCommandType.SortCodeBySize, '', true)],
+        ['sort-by-time', getSortCommandText(true, true, true, FindCommandType.SortByTime, '', true)]
+      ];
+      for (const [name, cmd] of bodies) {
+        generated.set(name, getCommandAliasText(name, cmd, false, terminal, standalone, false, false));
+      }
+      duplicateSearchFileCmdAlias('', terminal, generated, true, standalone);
+      const original = new Map(generated);
+      addGitSearchPreviews(generated, '/repo', { msr: '/tool/msr', nin: '/tool/nin' }, standalone);
+      for (const name of ['find-file', 'find-small', ...bodies.map(([name]) => name)]) {
+        assert.strictEqual(generated.get(name), original.get(name), `Filesystem alias ${name} changed`);
+        assert.ok(generated.get('g' + name)?.includes('--repos . --git-ls-args'), `${name} did not get a preview override: ${original.get('g' + name)}`);
+      }
+      assert.strictEqual(generated.get('rgfind-file'), original.get('rgfind-file'));
+    }
   }
 }
 

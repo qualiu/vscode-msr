@@ -3,7 +3,7 @@ import { calculateAliasHash, hasAliasChanged, saveAliasHash } from './aliasHashU
 import { RunCommandChecker, ToolChecker, setNotCheckInputPathInCommandLine, setOutputColumnIndexInCommandLine } from './ToolChecker';
 import { ProjectToGitFindFileExtraOptionsMap, getFindTopDistributionCommand, getSortCommandText } from "./commands";
 import { getCommandAliasText, getCommonAliasMap, HasPwshExeOnWindows, replaceArgForLinuxCmdAlias, replaceArgForWindowsCmdAlias, replaceForLoopVariableForWindowsScript, replacePowerShellVarsForLinuxAlias } from './commonAlias';
-import { getConfigValueByPriorityList, getConfigValueByProjectAndExtension, getConfigValueOfActiveProject, getConfigValueOfProject, shouldGenerateDefinitionAlias } from "./configUtils";
+import { GitListFileRecursiveArg, getConfigValueByPriorityList, getConfigValueByProjectAndExtension, getConfigValueOfActiveProject, getConfigValueOfProject, shouldGenerateDefinitionAlias } from "./configUtils";
 import { DefaultRepoFolderName, GitRepoEnvName, GitTmpListFilePrefix, HomeFolder, IsDebugMode, IsWSL, IsWindows, RunCmdTerminalName, TempStorageFolder, TrimProjectNameRegex, WslCheckingCommand, getAliasFileName, getBashFileHeader, getEnvNameRefRegex, getProjectFolderKey, getRepoFolder, getSkipJunkPathArgs, getTipInfoTemplate, isNullOrEmpty } from "./constants";
 import { AdditionalFileExtensionMapNames, DefaultRepoFolder, MappedExtToCodeFilePatternMap, MyConfig } from "./dynamicConfig";
 import { FindCommandType, TerminalType } from "./enums";
@@ -20,6 +20,8 @@ import ChildProcess = require('child_process');
 import fs = require('fs');
 import os = require('os');
 import path = require('path');
+import { withGitSearchPreview } from './gitSearchPreview';
+import { getActivePreviewTools } from './previewTools';
 
 const CookCmdDocUrl = 'https://marketplace.visualstudio.com/items?itemName=qualiu.vscode-msr#command-shortcuts';
 
@@ -686,6 +688,14 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
     if (optionSet.size > 0) {
       const extraOptionPattern = new RegExp('\\s+(' + Array.from(optionSet).join('|') + ")(\\s+|$)", "g");
       ProjectToGitFindFileExtraOptionsMap.set(repoFolderName, extraOptionPattern);
+    }
+  }
+  const preview = getActivePreviewTools();
+  if (preview && args.ForProject && !isWindowsTerminal && terminalType === TerminalType.LinuxBash &&
+    repoFolder && !GitListFileRecursiveArg(repoFolderName).trim()) {
+    const legacy = cmdAliasMap.get('gfind-file');
+    if (legacy) {
+      cmdAliasMap.set('gfind-file', withGitSearchPreview(legacy, repoFolder, preview.msr, args.WriteToEachFile));
     }
   }
 

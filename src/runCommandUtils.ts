@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import { getPostInitCommands } from './configUtils';
 import { DefaultRepoFolderName, IsMacOS, IsWindows, RunCmdTerminalName, getDefaultRepoFolderByActiveFile, isNullOrEmpty } from './constants';
 import { TerminalType } from './enums';
+import { PreviewMsrVariable } from './gitSearchPreview';
 import { ShellPath, UsePowershell, enableColorAndHideCommandLine, outputDebugByTime } from "./outputUtils";
 import { getActivePreviewTools, quotePosixArgument } from './previewTools';
 import { DefaultTerminalType, IsLinuxTerminalOnWindows, IsWindowsTerminalOnWindows, getTipFileDisplayPath, getTipFileStoragePath, isLinuxTerminalOnWindows, isWindowsTerminalOnWindows } from './terminalUtils';
@@ -110,7 +111,9 @@ function checkInitRunCommandTerminal(): vscode.Terminal {
 export function runCommandInTerminal(command: string, showTerminal = false, clearAtFirst = false, isLinuxOnWindows = IsLinuxTerminalOnWindows) {
   command = enableColorAndHideCommandLine(command);
   const preview = getActivePreviewTools();
-  if (preview && /^(msr|gfind-[\w-]+)\s/.test(command)) {
+  if (preview && /^gfind-file\s/.test(command)) {
+    command = `(export ${PreviewMsrVariable}=${quotePosixArgument(preview.msr)}; ${command})`;
+  } else if (preview && (/^msr\s/.test(command) || command.startsWith(quotePosixArgument(preview.msr) + ' '))) {
     command = `(export PATH=${quotePosixArgument(path.dirname(preview.msr))}:"$PATH"; ${command})`;
   }
   sendCommandToTerminal(command, checkInitRunCommandTerminal(), showTerminal, clearAtFirst, isLinuxOnWindows);

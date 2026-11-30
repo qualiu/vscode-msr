@@ -58,7 +58,7 @@ You can override any built-in alias by creating a custom alias with the same nam
 | `gst`   | Show git status                                                       | `gst` \| `gst -s`\| `gst -u`                  |
 | `gca`   | Amend last commit without editing message                             | `gca` \| `gca -m "New message"`               |
 | `gdc`   | Diff tool for current branch vs origin                                | `gdc` \| `gdc -- path/to/file`                |
-| `gdc-l` | List changed files between current branch and origin                  | `gdc-l` \| `gdc-l -- path/`                   |
+| `gdc-l` | List changed files versus the configured upstream on POSIX shells; fall back to `origin/<branch>` (also the Windows CMD default) | `gdc-l` \| `gdc-l -- path/` |
 | `gdf`   | Diff tool for specific commit or branch                               | `gdf HEAD~1` \| `gdf {branch-name-or-commit}` |
 | `gsf`   | Show files changed by a commit (supports HEAD~n, commit hash)         | `gsf HEAD` \| `gsf abc123` \| `gsf HEAD~3`    |
 | `glc`   | Show brief history commits + file list of **origin**/{current} branch | `glc` \| `glc -n 3`                           |

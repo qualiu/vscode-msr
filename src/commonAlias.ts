@@ -670,7 +670,8 @@ let LinuxAliasMap: Map<string, string> = new Map<string, string>()
   .set('gdm-nt', String.raw`mainRef=$(git rev-parse --verify origin/main 2>/dev/null); primaryRef=$([ -n "$mainRef" ] && echo origin/main || echo origin/master); cnt3=$(git diff --name-only "$primaryRef..." 2>/dev/null | wc -l); cnt2=$(git diff --name-only $primaryRef 2>/dev/null | wc -l); dots=$([ $cnt3 -le $cnt2 ] && echo "..." || echo ""); echo "git diff $primaryRef$dots $* | msr -b \"^\s*diff\s+\" -Q \"\" -y --nt \"^diff\s+.*?test\" -i -PIC" | msr -V lt0 --to-stderr --keep-color -XM`)
   .set('gdc', String.raw`msr -z "git difftool origin/$(git rev-parse --abbrev-ref HEAD) $*" -XM`)
   .set('gdct', String.raw`msr -z "git --no-pager diff origin/$(git rev-parse --abbrev-ref HEAD) $*" -XM`)
-  .set('gdc-l', String.raw`msr -z "git --no-pager diff --name-only origin/$(git rev-parse --abbrev-ref HEAD) $*" -XM`)
+  .set('gdc-l', String.raw`( baseRef=$(git rev-parse --symbolic-full-name --verify "@{upstream}" 2>/dev/null) || baseRef="refs/remotes/origin/$(git symbolic-ref --short HEAD)" || exit $?;
+      git --no-pager diff --name-only "$baseRef" "$@" )`)
   .set('git-add-safe-dir', String.raw`repoRootDir=$(git rev-parse --show-toplevel);
       git config --global --get-all safe.directory
         | msr -t "^$repoRootDir/?$" -M && msr -XMI -z "git config --global --add safe.directory $repoRootDir";

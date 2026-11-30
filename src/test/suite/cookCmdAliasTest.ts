@@ -1,4 +1,8 @@
 import * as assert from 'assert';
+import { execFileSync, spawnSync } from 'child_process';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { replaceForLoopVariableForWindowsScript, escapePercentForWindowsScript } from '../../commonAlias';
 import { hasSpecificDefinitionConfig, shouldGenerateDefinitionAlias } from '../../configUtils';
 import { getCommandAliasMap } from '../../cookCommandAlias';
@@ -161,6 +165,47 @@ export function testLinuxGeneralCmdAliasScript() {
   assert.ok(!alias.startsWith('alias '));
   assert.ok(alias.includes('$1'));
   assert.ok(alias.includes('${@:2}'));
+
+  if (process.platform !== 'win32') {
+    checkCurrentBranchDiff(map.get('gdc-l') || '');
+  }
+}
+
+function checkCurrentBranchDiff(script: string) {
+  assert.ok(script);
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'vscode-msr-current-diff-'));
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
+  const run = (...args: string[]) => spawnSync('/bin/bash', ['-c', script, 'gdc-l', ...args], { cwd: repo, encoding: 'utf8' });
+  try {
+    git('init', '-q');
+    git('symbolic-ref', 'HEAD', 'refs/heads/topic');
+    fs.writeFileSync(path.join(repo, 'file with spaces.txt'), 'base\n');
+    fs.writeFileSync(path.join(repo, 'other.txt'), 'base\n');
+    git('add', '.');
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgSign=false', 'commit', '-qm', 'base');
+    git('remote', 'add', 'mirror', '.');
+    git('update-ref', 'refs/remotes/mirror/base', 'HEAD');
+    git('branch', '--set-upstream-to=mirror/base');
+    fs.appendFileSync(path.join(repo, 'file with spaces.txt'), 'changed\n');
+    fs.appendFileSync(path.join(repo, 'other.txt'), 'changed\n');
+
+    const tracked = run('--', 'file with spaces.txt');
+    assert.strictEqual(tracked.status, 0, tracked.stderr);
+    assert.strictEqual(tracked.stdout, 'file with spaces.txt\n');
+
+    git('branch', '--unset-upstream');
+    git('update-ref', 'refs/remotes/origin/topic', 'HEAD');
+    const fallback = run();
+    assert.strictEqual(fallback.status, 0, fallback.stderr);
+    assert.strictEqual(fallback.stdout, git('diff', '--name-only', 'refs/remotes/origin/topic'));
+
+    git('update-ref', '-d', 'refs/remotes/origin/topic');
+    const missing = run();
+    assert.notStrictEqual(missing.status, 0);
+    assert.match(missing.stderr, /origin\/topic/);
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
 }
 
 

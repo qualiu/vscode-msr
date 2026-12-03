@@ -60,7 +60,7 @@ let MsrHelpText = '';
 let NinHelpText = '';
 const GetSearchDepthRegex: RegExp = /\s+(-k|--max-depth)\s+\d+/;
 const GetTimeoutRegex: RegExp = /\s+--timeout\s+(-?\d+)/;
-const CheckForwardingSlashSupportOnWindowsText = "Support '/' on Windows";
+const ForwardSlashSupportCache = new Map<string, boolean>();
 
 export let IsTimeoutSupported: boolean = false;
 export let IsForwardingSlashSupportedOnWindows = true;
@@ -126,6 +126,23 @@ export function isArgSupported(argName: string, toolName = 'msr'): boolean {
   return regex.test(toolName === 'msr' ? MsrHelpText : NinHelpText);
 }
 
+type ForwardSlashProbe = (command: string, args: string[], options: ChildProcess.SpawnSyncOptionsWithStringEncoding) =>
+  ChildProcess.SpawnSyncReturns<string>;
+
+export function checkForwardSlashSupportOnWindows(exePath: string, runProbe: ForwardSlashProbe = ChildProcess.spawnSync): boolean {
+  const fullPath = path.resolve(exePath);
+  const forwardPath = fullPath.replace(/\\/g, '/');
+  const pathPattern = '^' + forwardPath.replace(/[.*+?^{}$()|[\]\\]/g, '\\$&') + '$';
+  const result = runProbe(exePath, ['-p', fullPath, '-l', '--pp', pathPattern, '-PAC'],
+    { encoding: 'utf8', timeout: 5000, windowsHide: true });
+  if (result.error) {
+    outputDebugByTime('Cannot verify Windows forward-slash support: ' + result.error.message);
+    return false;
+  }
+  return result.status === 1
+    && (result.stdout || '').trim().replace(/\\/g, '/').toLowerCase() === forwardPath.toLowerCase();
+}
+
 let HasTriedDownloading = false;
 
 export class ToolChecker {
@@ -164,7 +181,14 @@ export class ToolChecker {
     const helpText = ChildProcess.spawnSync(exePath, ['-h', '-C'], { encoding: 'utf8', timeout: 5000, windowsHide: true }).stdout || '';
     if (pureExeName === 'msr') {
       MsrHelpText = helpText;
-      IsForwardingSlashSupportedOnWindows = MsrHelpText.includes(CheckForwardingSlashSupportOnWindowsText);
+      if (IsWindows) {
+        let supported = ForwardSlashSupportCache.get(exePath);
+        if (supported === undefined) {
+          supported = checkForwardSlashSupportOnWindows(exePath);
+          ForwardSlashSupportCache.set(exePath, supported);
+        }
+        IsForwardingSlashSupportedOnWindows = supported;
+      }
       IsTimeoutSupported = isArgSupported('--timeout', 'msr');
       IsOutputColumnSupported = MsrHelpText.includes('--out-index');
       IsFileTimeOffsetSupported = MsrHelpText.includes('time or ago');

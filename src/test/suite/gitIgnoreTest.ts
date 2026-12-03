@@ -89,7 +89,7 @@ export function testLinuxTerminal() {
 }
 
 export function testCmdTerminalWithBackSlash() {
-  const parser = new GitIgnore('', true, true, '^\.', TerminalType.CMD, false);
+  const parser = new GitIgnore('', true, true, '^\.', TerminalType.CMD, false, false);
   // Generate test below: msr -p src\test\suite\gitIgnoreTest.ts -b "function testLinuxTerminal" -q "^\s*\}" -t "^(\s*comparePattern\(\w+, [^,]+).*" -o "\1);" -P
   comparePattern(parser, '[Bb]in', String.raw`\\Bin\\`);
   comparePattern(parser, '[Bb]in/', String.raw`\\Bin\\`);
@@ -149,7 +149,7 @@ export function testCmdTerminalWithBackSlash() {
 }
 
 export function testCmdTerminalWithForwardSlash() {
-  const parser = new GitIgnore('', true, true, '^\.', TerminalType.CMD, true);
+  const parser = new GitIgnore('', true, true, '^\.', TerminalType.CMD, true, true);
   // Generate test below: msr -p src\test\suite\gitIgnoreTest.ts -b "function testLinuxTerminal" -q "^\s*\}" -t "^(\s*comparePattern\(\w+, [^,]+).*" -o "\1);" -P
   comparePattern(parser, '[Bb]in', String.raw`/Bin/`);
   comparePattern(parser, '[Bb]in/', String.raw`/Bin/`);

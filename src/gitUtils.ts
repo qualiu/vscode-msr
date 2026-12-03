@@ -32,7 +32,8 @@ export class GitIgnore {
   private MaxCommandLength: number;
 
   constructor(ignoreFilePath: string, useGitIgnoreFile: boolean = false, omitGitIgnoreExemptions: boolean = false,
-    ignorableDotFolderNamePattern: string = '', terminalType = DefaultTerminalType, checkUseForwardingSlashForCmd = true) {
+    ignorableDotFolderNamePattern: string = '', terminalType = DefaultTerminalType, checkUseForwardingSlashForCmd = true,
+    private readonly ForwardingSlashSupportedOnWindows = IsForwardingSlashSupportedOnWindows) {
     this.IgnoreFilePath = ignoreFilePath;
     this.UseGitIgnoreFile = useGitIgnoreFile;
     this.OmitGitIgnoreExemptions = omitGitIgnoreExemptions;
@@ -181,7 +182,7 @@ export class GitIgnore {
     const exemptionRegex = /^\s*\!/;
     const ignoreDotFolderRegex = new RegExp(String.raw`^\.\*$` + '|' + String.raw`^/?\.[\w\./\?-]+$`); // Skip cases: .*.swp
 
-    const useBackSlash = this.IsCmdTerminal && !IsForwardingSlashSupportedOnWindows;
+    const useBackSlash = this.IsCmdTerminal && !this.ForwardingSlashSupportedOnWindows;
     const headSlash = useBackSlash ? '\\\\' : '/';
     const dotFolderPattern = headSlash + (this.SkipDotFolders ? '[\\$\\.]' : '\\$');
 
@@ -290,7 +291,7 @@ export class GitIgnore {
     }
 
     let skipPattern = Array.from(patterns).join('|');
-    const useBackSlash = this.IsCmdTerminal && !IsForwardingSlashSupportedOnWindows;
+    const useBackSlash = this.IsCmdTerminal && !this.ForwardingSlashSupportedOnWindows;
     if (useBackSlash && skipPattern.endsWith('\\')) {
       // Avoid truncating tail slash on Windows with double-quotes:
       skipPattern += '\\\\';
@@ -300,7 +301,7 @@ export class GitIgnore {
   }
 
   private replaceSlashForSkipPattern(pattern: string): string {
-    if (this.CheckUseForwardingSlashForCmd && IsForwardingSlashSupportedOnWindows) {
+    if (this.CheckUseForwardingSlashForCmd && this.ForwardingSlashSupportedOnWindows) {
       return pattern;
     }
 

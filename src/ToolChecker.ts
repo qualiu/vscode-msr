@@ -126,10 +126,27 @@ export function isArgSupported(argName: string, toolName = 'msr'): boolean {
   return regex.test(toolName === 'msr' ? MsrHelpText : NinHelpText);
 }
 
-type ForwardSlashProbe = (command: string, args: string[], options: ChildProcess.SpawnSyncOptionsWithStringEncoding) =>
+type ToolCommandRunner = (command: string, args: string[], options: ChildProcess.SpawnSyncOptionsWithStringEncoding) =>
   ChildProcess.SpawnSyncReturns<string>;
 
-export function checkForwardSlashSupportOnWindows(exePath: string, runProbe: ForwardSlashProbe = ChildProcess.spawnSync): boolean {
+export function readToolBuildTime(exePath: string, toolName: 'msr' | 'nin', run: ToolCommandRunner = ChildProcess.spawnSync): Date | undefined {
+  const result = run(exePath, ['--version'], { encoding: 'utf8', timeout: 5000, windowsHide: true });
+  if (result.error || result.status !== 0) {
+    return undefined;
+  }
+  const match = /^(msr|nin) (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) ([+-]\d{2})(\d{2})(?:\r?\n|$)/.exec(result.stdout || '');
+  if (!match || match[1] !== toolName) {
+    return undefined;
+  }
+  const buildTime = new Date(match[2] + 'T' + match[3] + match[4] + ':' + match[5]);
+  return Number.isFinite(buildTime.getTime()) ? buildTime : undefined;
+}
+
+export function checkForwardSlashSupportOnWindows(exePath: string, runProbe: ToolCommandRunner = ChildProcess.spawnSync): boolean {
+  // Timestamped --version output identifies the new tool generation.
+  if (readToolBuildTime(exePath, 'msr', runProbe)) {
+    return true;
+  }
   const fullPath = path.resolve(exePath);
   const forwardPath = fullPath.replace(/\\/g, '/');
   const pathPattern = '^' + forwardPath.replace(/[.*+?^{}$()|[\]\\]/g, '\\$&') + '$';

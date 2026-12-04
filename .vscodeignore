@@ -1,5 +1,9 @@
 .vscode/**
 .vscode-test/**
+.claude/**
+.codex/**
+.agents/**
+**/*.log
 out/test/**
 src/**
 .gitignore

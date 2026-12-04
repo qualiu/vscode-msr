@@ -94,8 +94,8 @@ function checkInitRunCommandTerminal(): vscode.Terminal {
     if (isNullOrEmpty(defaultRepoFolder)) {
       if (!IsWindows) {
         cookCmdShortcutsOrFile({ Terminal: terminal, IsNewlyCreated: true, SilentAll: true } as CookAliasArgs);
-      }
-      if (terminal.name === RunCmdTerminalName) {
+      } else if (terminal.name === RunCmdTerminalName) {
+        // Legacy POSIX tips can source an old initializer that rewrites shell startup files.
         const tipFilePath = getTipFileStoragePath(DefaultTerminalType);
         if (fs.existsSync(tipFilePath)) {
           const commandHead = isWindowsTerminalOnWindows(DefaultTerminalType) ? "call " : "bash ";

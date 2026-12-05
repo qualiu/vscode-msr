@@ -942,6 +942,11 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
     }
 
     if (isWindowsTerminal) {
+      if (/[%!]Skip_Junk_(Name|Paths)[%!]/i.test(scriptContent)) {
+        const firstEcho = scriptContent.match(/^\s*@?echo\s+(?:off|on)[^\r\n]*(?:\r?\n|$)/i);
+        const offset = firstEcho ? firstEcho[0].length : 0;
+        scriptContent = scriptContent.slice(0, offset) + getJunkEnvCommandForTipFile(true) + os.EOL + scriptContent.slice(offset);
+      }
       const head = (MyConfig.AddEchoOffWhenCookingWindowsCommandAlias + os.EOL + MyConfig.SetVariablesToLocalScopeWhenCookingWindowsCommandAlias).trim();
       if (!/^\s*@?echo\s+(off|on)/i.test(scriptContent)) {
         scriptContent = (head.length > 0 ? head + os.EOL : head) + scriptContent;

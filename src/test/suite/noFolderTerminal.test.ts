@@ -4,7 +4,7 @@ import * as path from 'path';
 import * as vm from 'vm';
 import * as ts from 'typescript';
 import * as os from 'os';
-import { execFileSync } from 'child_process';
+import { execFileSync, spawnSync } from 'child_process';
 
 suite('No-folder terminal startup', () => {
     function start(isWindows: boolean, repo = '', recreate = false) {
@@ -158,4 +158,51 @@ suite('Windows alias initialization scope', () => {
         assert.deepStrictEqual(result.commands, []);
         assert.ok(result.saved.length > 0);
     });
+    test('standalone CMD scripts initialize missing search defaults and preserve explicit values', function () {
+        if (process.platform !== 'win32') { this.skip(); }
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), 'msr-search-defaults-'));
+        try {
+            const cookFile = path.resolve(__dirname, '../../../src/cookCommandAlias.ts');
+            const tree = ts.createSourceFile(cookFile, fs.readFileSync(cookFile, 'utf8'), ts.ScriptTarget.Latest, true);
+            let writer = '';
+            const visit = (node: ts.Node) => {
+                if (ts.isFunctionDeclaration(node) && node.name?.text === 'writeOneAliasToFile') { writer = node.getText(tree); }
+                ts.forEachChild(node, visit);
+            };
+            visit(tree);
+            assert.ok(writer);
+            const junkFile = path.resolve(__dirname, '../../../src/junkPathEnvArgs.ts');
+            const junk = ts.createSourceFile(junkFile, fs.readFileSync(junkFile, 'utf8'), ts.ScriptTarget.Latest, true);
+            const helpers = junk.statements.filter(node => ts.isFunctionDeclaration(node)
+                && ['getSetEnvCommand', 'getJunkEnvCommandForTipFile'].includes(node.name?.text || ''));
+            const context: any = {
+                exports: {}, os, fs, path, isWindowsTerminal: true, singleScriptsSaveFolder: root,
+                MyConfig: { AddEchoOffWhenCookingWindowsCommandAlias: '@echo off', SetVariablesToLocalScopeWhenCookingWindowsCommandAlias: 'setlocal' },
+                getJunkPathEnvValue: () => ['--nd', 'node_modules'], SkipJunkPathEnvArgName: 'Skip_Junk_Name',
+                SkipJunkPathEnvArgValue: 'Skip_Junk_Paths', GitRepoEnvName: 'GitRepoTmpName',
+                SearchGitSubModuleEnvName: 'Git_List_Args', GitFileListExpirationTimeEnvName: 'Git_List_Expire', TmpGitFileListExpiration: '+1day',
+                saveTextToFile: (file: string, text: string) => { fs.writeFileSync(file, text); return true; }
+            };
+            const declarations = helpers.map(node => node.getText(junk)).join('\n') + '\n' + writer;
+            vm.runInNewContext(ts.transpileModule(declarations, {
+                compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
+            }).outputText, context);
+            context.writeOneAliasToFile('probe', 'echo [%Skip_Junk_Name%][%Skip_Junk_Paths%]');
+            const command = `""${path.join(root, 'probe.cmd')}""`;
+            const clean = { ...process.env };
+            for (const key of Object.keys(clean)) { if (/^Skip_Junk_(Name|Paths)$/i.test(key)) { delete clean[key]; } }
+            const run = (env: NodeJS.ProcessEnv) => {
+                const result = spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', command],
+                    { env, windowsVerbatimArguments: true, encoding: 'utf8' });
+                if (result.error) { throw result.error; }
+                assert.strictEqual(result.status, 0, result.stderr);
+                return result.stdout.trim();
+            };
+            assert.strictEqual(run(clean), '[--nd][node_modules]');
+            assert.strictEqual(run({ ...clean, Skip_Junk_Name: '--np', Skip_Junk_Paths: 'custom-filter' }), '[--np][custom-filter]');
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+        }
+    });
+
 });

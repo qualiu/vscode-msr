@@ -3,6 +3,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vm from 'vm';
 import * as ts from 'typescript';
+import * as os from 'os';
+import { execFileSync } from 'child_process';
 
 suite('No-folder terminal startup', () => {
     function start(isWindows: boolean, repo = '', recreate = false) {
@@ -70,7 +72,7 @@ suite('Windows alias initialization scope', () => {
         const file = path.resolve(__dirname, '../../../src/cookCommandAlias.ts');
         const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
         const names = new Set(['CookAliasArgs', 'cookCmdShortcutsOrFile', 'getRegisterDoskeyCommand',
-            'asyncAddUserPathToEnvForWindows', 'getCmdSessionPathCommand']);
+            'asyncAddUserPathToEnvForWindows', 'getCmdSessionPathCommand', 'getWindowsSessionPathCommand']);
         const declarations = source.statements.filter(node => {
             const name = (node as ts.FunctionDeclaration).name;
             return name && names.has(name.getText(source));
@@ -116,20 +118,38 @@ suite('Windows alias initialization scope', () => {
         } catch (error) {
             if (forProject || error !== reachedAliasGeneration) { throw error; }
         }
-        return { commands, persistent, saved };
+        return { commands, persistent, saved, sessionPath: context.getWindowsSessionPathCommand };
     }
 
     test('project initialization loads aliases and PATH only in the target CMD', () => {
         const result = cook(false);
         assert.deepStrictEqual(result.persistent, []);
         assert.ok(result.saved.some(file => file.endsWith('.cmd')));
-        assert.ok(result.commands.some(command => /^SET "PATH=%PATH%;/i.test(command)
+        assert.ok(result.commands.some(command => /^SET "PATH=(?!%PATH%)/i.test(command)
             && command.includes('alias scripts') && command.includes('tools')));
         assert.ok(result.commands.some(command => command.includes('msr-cmd-alias.cmd')));
     });
 
     test('general initialization does not start a persistent SETX update before generating aliases', () => {
         assert.deepStrictEqual(cook(false, false).persistent, []);
+    });
+
+    test('PowerShell selects a newly generated script before an older PATH script', function () {
+        if (process.platform !== 'win32') { this.skip(); }
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), 'msr-alias-priority-'));
+        try {
+            for (const [folder, value] of [['generated aliases', 'new'], ['old aliases', 'old']]) {
+                fs.mkdirSync(path.join(root, folder));
+                fs.writeFileSync(path.join(root, folder, 'msr-priority-probe.cmd'), `@echo ${value}\r\n`);
+            }
+            const setup = cook(false).sessionPath(path.join(root, 'generated aliases'), 1);
+            const old = path.join(root, 'old aliases').replace(/'/g, "''");
+            const actual = execFileSync('pwsh.exe', ['-NoLogo', '-NoProfile', '-Command',
+                `$env:Path = '${old};' + $env:Path; ${setup}; msr-priority-probe`], { encoding: 'utf8' });
+            assert.strictEqual(actual.trim(), 'new');
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+        }
     });
 
     test('OnlyCookFile never registers AutoRun or changes a terminal or user environment', () => {

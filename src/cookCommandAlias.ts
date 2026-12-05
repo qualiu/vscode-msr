@@ -459,9 +459,12 @@ function showTipByCommand(terminal: vscode.Terminal | undefined, terminalType: T
   }
 }
 
-function getCmdSessionPathCommand(generalScriptFilesFolder: string): string {
-  const folders = [generalScriptFilesFolder, getToolExportFolder(TerminalType.CMD)].filter(folder => !isNullOrEmpty(folder));
-  return `SET "PATH=%PATH%;${folders.join(';')}"`;
+function getWindowsSessionPathCommand(generalScriptFilesFolder: string, terminalType = TerminalType.CMD): string {
+  const folders = [generalScriptFilesFolder, getToolExportFolder(terminalType)].filter(folder => !isNullOrEmpty(folder));
+  const prefix = folders.join(';') + ';';
+  return terminalType === TerminalType.PowerShell
+    ? `$env:Path = '${prefix.replace(/'/g, "''")}' + $env:Path`
+    : `SET "PATH=${prefix}%PATH%"`;
 }
 
 export class CookAliasArgs {
@@ -581,7 +584,7 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
           cookCmdShortcutsOrFile({ Terminal: args.Terminal, IsSelfLoopCalling: true, OnlyCookFile: true } as CookAliasArgs);
         }
         if (!args.OnlyCookFile) {
-          runCmdInTerminal(getCmdSessionPathCommand(generalScriptFilesFolder));
+          runCmdInTerminal(getWindowsSessionPathCommand(generalScriptFilesFolder));
           runCmdInTerminal(getLoadAliasFileCommand(toTerminalPath(projectAliasFilePath, terminalType), true));
         }
       }
@@ -840,13 +843,15 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
   }
 
   if (isPowerShellTerminal(terminalType)) {
-    const setEnvPathCmd = getSetToolEnvCommand(terminalType, [generalScriptFilesFolder], true);
+    const setEnvPathCmd = isWindowsTerminal
+      ? getWindowsSessionPathCommand(generalScriptFilesFolder, terminalType)
+      : getSetToolEnvCommand(terminalType, [generalScriptFilesFolder], true);
     runCmdInTerminal(setEnvPathCmd);
   }
 
   if (isWindowsTerminal) {
     if (!isPowerShellTerminal(terminalType)) {
-      runCmdInTerminal(getCmdSessionPathCommand(generalScriptFilesFolder));
+      runCmdInTerminal(getWindowsSessionPathCommand(generalScriptFilesFolder));
       if (!args.ForProject) {
         runCmdInTerminal(getJunkEnvCommandForTipFile(true).split(/\r?\n/).join(' & '));
       }

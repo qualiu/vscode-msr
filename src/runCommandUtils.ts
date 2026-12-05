@@ -7,10 +7,8 @@ import { TerminalType } from './enums';
 import { PreviewMsrVariable } from './gitSearchPreview';
 import { ShellPath, UsePowershell, enableColorAndHideCommandLine, outputDebugByTime } from "./outputUtils";
 import { getActivePreviewTools, quotePosixArgument } from './previewTools';
-import { DefaultTerminalType, IsLinuxTerminalOnWindows, IsWindowsTerminalOnWindows, getTipFileDisplayPath, getTipFileStoragePath, isLinuxTerminalOnWindows, isWindowsTerminalOnWindows } from './terminalUtils';
-import { quotePaths } from './utils';
+import { IsLinuxTerminalOnWindows, IsWindowsTerminalOnWindows, isLinuxTerminalOnWindows } from './terminalUtils';
 import os = require('os');
-import fs = require('fs');
 import path = require('path');
 
 const ClearCmd = IsWindows && !UsePowershell ? 'cls' : "clear";
@@ -91,18 +89,11 @@ function checkInitRunCommandTerminal(): vscode.Terminal {
   if (isNewTerminal) {
     // User closed MSR-RUN-CMD terminal + use menu search which triggers a new MSR-RUN-CMD terminal
     const defaultRepoFolder = getDefaultRepoFolderByActiveFile(true);
-    if (isNullOrEmpty(defaultRepoFolder)) {
-      if (!IsWindows) {
-        cookCmdShortcutsOrFile({ Terminal: terminal, IsNewlyCreated: true, SilentAll: true } as CookAliasArgs);
-      } else if (terminal.name === RunCmdTerminalName) {
-        // Legacy POSIX tips can source an old initializer that rewrites shell startup files.
-        const tipFilePath = getTipFileStoragePath(DefaultTerminalType);
-        if (fs.existsSync(tipFilePath)) {
-          const commandHead = isWindowsTerminalOnWindows(DefaultTerminalType) ? "call " : "bash ";
-          const tipCmd = commandHead + quotePaths(getTipFileDisplayPath(DefaultTerminalType));
-          sendCommandToTerminal(tipCmd, terminal);
-        }
-      }
+    if (IsWindows || isNullOrEmpty(defaultRepoFolder)) {
+      cookCmdShortcutsOrFile({
+        Terminal: terminal, IsNewlyCreated: true, SilentAll: true,
+        ForProject: !isNullOrEmpty(defaultRepoFolder), FilePath: defaultRepoFolder
+      } as CookAliasArgs);
     } else {
       sendCommandToTerminal(`use-this-alias`, terminal);
     }

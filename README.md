@@ -236,8 +236,8 @@ Auto [**set project specific alias**](#auto-set-command-shortcuts-for-new-termin
 
 ### If You Want to Remove Command Shortcuts from System when Uninstalling vscode-msr
 
-- Windows command to remove registration of [doskey file](#make-command-shortcuts-to-search-or-replace-in-or-out-of-vscode) (`msr-cmd-alias.doskeys`):
-  - `REG DELETE "HKEY_CURRENT_USER\Software\Microsoft\Command Processor" /v Autorun /f`
+- Windows terminal initialization loads DOSKEY and PATH in the current terminal only; it does not register AutoRun or persist user environment variables.
+  - Older versions may have registered `HKEY_CURRENT_USER\Software\Microsoft\Command Processor\AutoRun`. Inspect its value before removing any legacy entry. Preserve custom commands; remove the value only if you have confirmed it contains exclusively the old extension's DOSKEY registration.
 - Linux/MacOS/FreeBSD + MinGW/Cygwin/WSL command:
   - `msr -p ~/.bashrc -t "^source ~/msr-cmd-alias.bashrc" -o "" -R`
 
@@ -289,7 +289,9 @@ Press `F1` if not shown in right-pop menu, then search `msr Cook xxx` as below:
   - **Auto initialized and effect in vscode** when opening new terminals:
     - Skip paths Regex: `--np "skip-by-git-ignore"` (if enabled [git-ignore](#use-git-ignore)).
     - Skip folders Regex: `--nd "default-and-project-exclude"`
-  - System console (`CMD/bash`) will auto load these `doskey/alias` when opening new terminals.
+  - In an external CMD, explicitly load the generated file with `doskey /MACROFILE="%USERPROFILE%\msr-cmd-alias.doskeys"` (adjust for a custom save folder).
+  - In PowerShell, cook the script files and add their folder to the current session's `$env:PATH`, or invoke a script by full path. DOSKEY macros apply to CMD.
+  - In an external Bash, explicitly source the generated alias file.
 
 #### Multiple Script Files
 

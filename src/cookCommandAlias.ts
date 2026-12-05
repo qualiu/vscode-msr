@@ -8,7 +8,7 @@ import { DefaultRepoFolderName, GitRepoEnvName, GitTmpListFilePrefix, HomeFolder
 import { AdditionalFileExtensionMapNames, DefaultRepoFolder, MappedExtToCodeFilePatternMap, MyConfig } from "./dynamicConfig";
 import { FindCommandType, TerminalType } from "./enums";
 import { createDirectory, readTextFile, saveTextToFile } from './fileUtils';
-import { asyncSetJunkEnvForWindows, getJunkEnvCommandForTipFile, getResetJunkPathEnvCommand, getSkipJunkPathEnvCommand } from './junkPathEnvArgs';
+import { getJunkEnvCommandForTipFile, getResetJunkPathEnvCommand, getSkipJunkPathEnvCommand } from './junkPathEnvArgs';
 import { outputDebug, outputDebugByTime, outputErrorByTime, outputInfo, outputInfoByDebugModeByTime, outputInfoQuiet, outputInfoQuietByTime, outputWarn, outputWarnByTime, outputWarnQuietByTime } from "./outputUtils";
 import { EmptyRegex, escapeRegExp } from "./regexUtils";
 import { enablePwshDeferredSend, flushPwshDeferredCommands, getRunCmdTerminal, runCommandInTerminal, runPostInitCommands, sendCommandToTerminal } from './runCommandUtils';
@@ -459,30 +459,9 @@ function showTipByCommand(terminal: vscode.Terminal | undefined, terminalType: T
   }
 }
 
-function asyncAddUserPathToEnvForWindows(generalScriptFilesFolder: string, rawWindowsPathSet: Set<string>) {
-  const toolFolder = getToolExportFolder(TerminalType.CMD);
-  const foldersToAdd = isNullOrEmpty(toolFolder) ? [generalScriptFilesFolder] : [generalScriptFilesFolder, toolFolder];
-  let foundCount = 0;
-  for (let k = 0; k < foldersToAdd.length && foundCount < foldersToAdd.length; k++) {
-    foundCount += rawWindowsPathSet.has(foldersToAdd[k]) ? 1 : 0;
-  }
-
-  if (foundCount < foldersToAdd.length) {
-    const addPathText = foldersToAdd.join(';').trimRight();
-    const scriptPath = path.join(generalScriptFilesFolder, `add-user-path.cmd`);
-    ChildProcess.exec(`${scriptPath} "${addPathText}"`);
-  }
-}
-
-function getRegisterDoskeyCommand(isRegister = true, silent = false) {
-  const aliasFilePath = getGeneralCmdAliasFilePath(TerminalType.CMD);
-  const displayPath = toTerminalPath(aliasFilePath, TerminalType.CMD);
-  const refinedPath = displayPath.includes(' ') ? '\\"' + displayPath + '\\"' : displayPath;
-  const keyPath = String.raw`"HKEY_CURRENT_USER\Software\Microsoft\Command Processor"`;
-  const tail = silent ? " > nul" : "";
-  return isRegister
-    ? `REG ADD ${keyPath} /v Autorun /d "DOSKEY /MACROFILE=${refinedPath}" /f` + tail
-    : `REG DELETE ${keyPath} /v Autorun /f` + tail;
+function getCmdSessionPathCommand(generalScriptFilesFolder: string): string {
+  const folders = [generalScriptFilesFolder, getToolExportFolder(TerminalType.CMD)].filter(folder => !isNullOrEmpty(folder));
+  return `SET "PATH=%PATH%;${folders.join(';')}"`;
 }
 
 export class CookAliasArgs {
@@ -543,10 +522,6 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
     args.ForProject = false;
   }
 
-  if (isWindowsTerminal && !args.ForProject && isRunCmdTerminal) {
-    asyncSetJunkEnvForWindows();
-  }
-
   const singleScriptsSaveFolder = toStoragePath(generalScriptFilesFolder);
   const singleScriptsFolderForTerminal = toTerminalPath(singleScriptsSaveFolder, terminalType);
   const projectAliasFileSuffix = getAliasFileName(isWindowsTerminal, true);
@@ -592,10 +567,7 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
   const loadPreviewAliases = preview ? `export ${PreviewMsrVariable}=${quotePosixArgument(preview.msr)}; ${loadProjectAliases}` : loadProjectAliases;
   let allCmdAliasText = getBashFileHeader(isWindowsTerminal) + aliasHeadText;
   if (args.ForProject && !args.WriteToEachFile) {
-    if (isWindowsTerminal) {
-      ChildProcess.exec(getRegisterDoskeyCommand());
-      // allCmdAliasText += "@REM " + getRegisterDoskeyCommand(false) + newLine;
-    } else if (!isNativePosixAlias) {
+    if (!isWindowsTerminal && !isNativePosixAlias) {
       const initLinuxScriptPath = getInitLinuxScriptDisplayPath(terminalType);
       allCmdAliasText += getLoadAliasFileCommand(initLinuxScriptPath, false) + newLine;
     }
@@ -604,6 +576,15 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
       : getLoadAliasFileCommand(defaultCmdAliasFileForTerminal, isWindowsTerminal)) + newLine;
     saveTextToFile(projectAliasFilePath, allCmdAliasText, 'temp project alias file');
     if (projectHeaderOnly && !preview) {
+      if (isWindowsTerminal) {
+        if (!fs.existsSync(defaultCmdAliasFilePath)) {
+          cookCmdShortcutsOrFile({ Terminal: args.Terminal, IsSelfLoopCalling: true, OnlyCookFile: true } as CookAliasArgs);
+        }
+        if (!args.OnlyCookFile) {
+          runCmdInTerminal(getCmdSessionPathCommand(generalScriptFilesFolder));
+          runCmdInTerminal(getLoadAliasFileCommand(toTerminalPath(projectAliasFilePath, terminalType), true));
+        }
+      }
       return;
     }
   } else if (!args.WriteToEachFile && !isNullOrEmpty(allCmdAliasText)) {
@@ -864,9 +845,13 @@ export function cookCmdShortcutsOrFile(cookArgs: CookAliasArgs) {
   }
 
   if (isWindowsTerminal) {
-    asyncAddUserPathToEnvForWindows(generalScriptFilesFolder, rawWindowsPathSet);
-    if (fs.existsSync(projectAliasFilePath) && !isPowerShellTerminal(terminalType)) { // avoid non-exist error, needless for main terminal which called by use-this-alias later.
-      runCmdInTerminal(getLoadAliasFileCommand(quotedProjectAliasFileForTerminal, isWindowsTerminal));
+    if (!isPowerShellTerminal(terminalType)) {
+      runCmdInTerminal(getCmdSessionPathCommand(generalScriptFilesFolder));
+      if (!args.ForProject) {
+        runCmdInTerminal(getJunkEnvCommandForTipFile(true).split(/\r?\n/).join(' & '));
+      }
+      const aliasFile = !isNullOrEmpty(repoFolderName) && fs.existsSync(projectAliasFilePath) ? projectAliasFilePath : defaultCmdAliasFilePath;
+      runCmdInTerminal(getLoadAliasFileCommand(toTerminalPath(aliasFile, terminalType), true));
     }
   } else if (TerminalType.Pwsh !== terminalType) {
     runCmdInTerminal(preview ? loadPreviewAliases : isNativePosixAlias
